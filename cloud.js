@@ -54,6 +54,7 @@
   function screen(html) {
     let el = $('cl-screen');
     if (!el) { el = document.createElement('div'); el.id = 'cl-screen'; document.body.appendChild(el); }
+    if (window.MizanAuth) MizanAuth.reset(el);
     el.innerHTML = '<div class="cl-card">' + html + '</div>';
     el.style.display = 'flex';
     return el;
@@ -113,6 +114,91 @@
   /* ---------------- شاشات الدخول ---------------- */
   function showAuth(tab, note) {
     tab = tab || 'login';
+    if (!window.MizanAuth) return showAuthPlain(tab, note);
+    const M = window.MizanAuth, ic = M.ic, B = M.BR;
+    const f = (icon, input, eye) => '<div class="mz-f">' + ic(icon) + input + (eye ? '<button type="button" class="mz-eye" aria-label="إظهار كلمة المرور">' + ic('eye') + '</button>' : '') + '</div>';
+    const tabs = '<div class="cl-tabs"><button class="' + (tab === 'login' ? 'on' : '') + '" onclick="Cloud.auth(\'login\')">تسجيل الدخول</button><button class="' + (tab === 'signup' ? 'on' : '') + '" onclick="Cloud.auth(\'signup\')">حساب جديد</button></div>';
+    const head = { login: ['مرحباً بك في ' + esc(B.ar), 'سجّل دخولك وتابع أعمالك من أي مكان'], signup: ['ابدأ مع ' + esc(B.ar), 'أنشئ حسابك في أقل من دقيقة'], forgot: ['استعادة كلمة المرور', 'اكتب إيميلك وسنرسل لك رابطاً لتعيين كلمة مرور جديدة'], newpass: ['كلمة مرور جديدة', 'اكتب كلمة المرور الجديدة لحسابك'] }[tab] || ['', ''];
+    let body = '';
+    if (tab === 'login') body =
+      f('mail', '<input id="cl-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">') +
+      f('lock', '<input id="cl-pass" type="password" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')Cloud.login()">', true) +
+      '<button class="cl-btn" onclick="Cloud.login()">دخول</button>' +
+      '<a class="cl-link" onclick="Cloud.auth(\'forgot\')">نسيت كلمة المرور؟</a>';
+    else if (tab === 'signup') body =
+      '<div class="cl-note">' + ic('check') + 'فترة تجريبية مجانية ' + (C.TRIAL_DAYS || 15) + ' يوماً تبدأ من التسجيل</div>' +
+      '<select id="cl-country" class="cl-sel">' + countryOptions(guessCountry()) + '</select>' +
+      f('user', '<input id="cl-name" placeholder="الاسم الكامل" autocomplete="name">') +
+      f('org', '<input id="cl-company" placeholder="اسم الشركة / المؤسسة" autocomplete="organization">') +
+      f('phone', '<input id="cl-phone" type="tel" placeholder="رقم الجوال / واتساب (مطلوب)" autocomplete="tel">') +
+      f('mail', '<input id="cl-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">') +
+      f('lock', '<input id="cl-pass" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="new-password">', true) +
+      '<button class="cl-btn" onclick="Cloud.signup()">إنشاء الحساب</button>';
+    else if (tab === 'forgot') body =
+      f('mail', '<input id="cl-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">') +
+      '<button class="cl-btn" onclick="Cloud.forgot()">إرسال الرابط</button>' +
+      '<a class="cl-link" onclick="Cloud.auth(\'login\')">رجوع لتسجيل الدخول</a>';
+    else if (tab === 'newpass') body =
+      f('lock', '<input id="cl-pass" type="password" placeholder="كلمة المرور الجديدة" autocomplete="new-password">', true) +
+      '<button class="cl-btn" onclick="Cloud.setPass()">حفظ</button>';
+    const extra = (tab === 'login' || tab === 'signup')
+      ? '<button class="mz-demo" onclick="Cloud.demo()">' + ic('eye') + 'جرّب البرنامج الآن بدون تسجيل</button>' +
+        '<div class="mz-move">' + ic('sync') + '<span>عندك بيانات قديمة في دفاتر أو Excel أو برنامج سابق؟ ننقلها لك وتبدأ من حيث توقفت.</span></div>' +
+        '<div class="mz-trust"><span>' + ic('shield') + 'اتصال آمن</span><span>' + ic('cloud') + 'نسخ احتياطي تلقائي</span><span>' + ic('phone') + 'يعمل على الجوال</span></div>'
+      : '';
+    M.render(M.LOGO + '<h2>' + head[0] + '</h2><p class="mz-sub">' + head[1] + '</p>' + (tab === 'login' || tab === 'signup' ? tabs : '') + body +
+      '<div id="cl-msg" class="cl-msg"></div>' + extra);
+    if (note) msg('cl-msg', note, '#0F6E56');
+  }
+
+  /* ---------------- وضع التجربة بدون تسجيل ---------------- */
+  function demoData() {
+    const V = window.VATR || 0, r2 = (x) => Math.round(x * 100) / 100, cur = window.CUR || '';
+    const d0 = new Date(), day = (n) => { const d = new Date(d0); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const co = { nameAr: 'مؤسسة النخبة للتجارة', nameEn: 'Al Nukhba Trading', vat: V ? '310123456700003' : '', cr: '1010987654', addr: 'شارع الملك فهد، الرياض', phone: '0500000000', email: 'info@example.com', website: '', footer: 'شكراً لتعاملكم معنا', template: 1, palette: 1, logoData: '', sigData: '' };
+    const cu = [['شركة النيل للمقاولات', '0551112233'], ['مؤسسة الفجر', '0552223344'], ['مكتب الريان للخدمات', '0553334455'], ['متجر الأمانة', '0554445566'], ['شركة الواحة الحديثة', '0555556677']]
+      .map((c) => ({ name: c[0], vat: '', phone: c[1], email: '', addr: 'الرياض', notes: '' }));
+    const P = [['لابتوب Dell Latitude', 4900], ['طابعة HP LaserJet', 1450], ['شاشة Samsung 27"', 1100], ['راوتر TP-Link', 320], ['كاميرا مراقبة', 450], ['تركيب وبرمجة شبكة', 1800], ['عقد صيانة شهري', 900], ['حبر طابعة', 280]];
+    const seq = { invoice: 1000, quotation: 500, receipt: 300 };
+    const docs = [];
+    const mk = (type, n, ci, lines, extra) => {
+      const hasV = type !== 'receipt' && V > 0;
+      const items = lines.map(([pi, q]) => { const up = P[pi][1], g = r2(q * up), vt = hasV ? r2(g * V) : 0; return { desc: P[pi][0], qty: q, up, gross: g, disc: 0, taxable: g, vat: vt, total: r2(g + vt) }; });
+      const sub = r2(items.reduce((a, b) => a + b.gross, 0)), vat = r2(items.reduce((a, b) => a + b.vat, 0));
+      const pre = { invoice: 'INV', quotation: 'QUO', receipt: 'RCP' }[type];
+      const c = cu[ci];
+      docs.push(Object.assign({ id: Date.now() - n * 86400000 - docs.length, type, num: pre + '-' + (++seq[type]), palette: 1, date: day(n), due: day(n - 15), custName: c.name, custVat: '', custAddr: c.addr, custPhone: c.phone, notes: '', items, sub, disc: 0, taxBase: sub, vat, grand: r2(sub + vat), template: 1, coName: co.nameAr, coNameEn: co.nameEn, coVat: co.vat, coCr: co.cr, coAddr: co.addr, coPhone: co.phone, coEmail: co.email, coLogoData: '', coSigData: '', coFooter: co.footer }, extra || {}));
+    };
+    mk('invoice', 1, 0, [[0, 2], [1, 1]]); mk('receipt', 1, 0, [[0, 1]], { payMethod: 'تحويل بنكي', refInv: 'INV-1001', payNotes: '' });
+    mk('quotation', 2, 1, [[5, 1], [3, 4], [4, 6]], { qstatus: 'pending' }); mk('invoice', 4, 2, [[6, 1]]); mk('invoice', 6, 3, [[7, 10], [1, 1]]);
+    mk('quotation', 9, 4, [[2, 5], [0, 3]], { qstatus: 'accepted' }); mk('invoice', 12, 4, [[2, 5], [0, 3]]); mk('invoice', 18, 1, [[5, 1], [3, 2]]);
+    mk('invoice', 27, 0, [[4, 8]]); mk('invoice', 35, 2, [[6, 1], [7, 4]]); mk('invoice', 44, 3, [[1, 2]]); mk('invoice', 58, 1, [[0, 1], [2, 1]]);
+    docs.sort((a, b) => b.id - a.id);
+    const stock = [['لابتوب Dell Latitude', 7, 3, 4100, 4900], ['طابعة HP LaserJet', 3, 4, 1150, 1450], ['شاشة Samsung 27"', 12, 4, 850, 1100], ['راوتر TP-Link', 25, 5, 210, 320], ['كاميرا مراقبة', 2, 5, 330, 450], ['حبر طابعة', 40, 10, 170, 280]]
+      .map((x, i) => ({ id: Date.now() + i, co: co.nameAr, name: x[0], qty: x[1], min: x[2], cost: x[3], price: x[4] }));
+    lsSet('inv2_co', JSON.stringify([co])); lsSet('inv2_cu', JSON.stringify(cu)); lsSet('inv2_doc', JSON.stringify(docs));
+    lsSet('inv2_stock', JSON.stringify(stock)); lsSet('inv2_seeded', '1'); lsSet('inv2_custsync', '1');
+    cu[3].ob = 3500; cu[3].obDate = day(70); cu[3].obCo = co.nameAr; lsSet('inv2_cu', JSON.stringify(cu));
+    const ex = [], cm = d0.getDate() - 1, EX0 = [['إيجار', 2500, 'إيجار المحل'], ['رواتب وأجور', 3000, ''], ['كهرباء وماء', 450, ''], ['مواصلات ووقود', 300, ''], ['تسويق وإعلان', 500, 'إعلانات سناب']], EX1 = [['إيجار', 1200, 'إيجار المحل'], ['كهرباء وماء', 350, '']];
+    [[EX0, 0], [EX1, cm + 3], [EX1, cm + 34]].forEach(([L, o]) => L.forEach((e, i) => ex.push({ id: Date.now() - o * 1000 - i, date: day(Math.min(o + i, o ? o + i : cm)), cat: e[0], amt: e[1], note: e[2] })));
+    lsSet('inv2_exp', JSON.stringify(ex));
+  }
+  function startDemo() {
+    if (lsGet('cloud_uid') && lsGet('cloud_uid') !== 'demo' && dirty.size) return msg('cl-msg', 'عندك تعديلات لم تُرفع بعد. سجّل دخولك أولاً ليتم حفظها.');
+    viewMode = { demo: true, email: 'demo' };
+    user = { id: 'demo', email: 'demo' };
+    status = { active: true, is_admin: false, full_name: 'زائر', expires_at: new Date(Date.now() + 864e6).toISOString(), country: guessCountry() };
+    window.__cloudUid = 'view';
+    applyCountry(status.country);
+    clearLocalApp(); demoData(); lsSet('cloud_uid', 'demo');
+    hideScreen(); startApp();
+  }
+  function exitDemo(tab) {
+    clearLocalApp(); lsDel('cloud_uid');
+    try { sessionStorage.setItem('mz-tab', tab || 'signup'); } catch (e) { }
+    location.reload();
+  }
+  function showAuthPlain(tab, note) {
     const tabs = '<div class="cl-tabs"><button class="' + (tab === 'login' ? 'on' : '') + '" onclick="Cloud.auth(\'login\')">تسجيل الدخول</button><button class="' + (tab === 'signup' ? 'on' : '') + '" onclick="Cloud.auth(\'signup\')">حساب جديد</button></div>';
     let body = '';
     if (tab === 'login') body =
@@ -330,7 +416,7 @@
     decorate();
     if (dirty.size) schedulePush();
     if (status.is_admin && !viewMode) adminBadge();
-    setInterval(async () => {
+    if (!(viewMode && viewMode.demo)) setInterval(async () => {
       const st = await fetchStatus().catch(() => null);
       if (st && !st.active) { await flush(); status = st; showLocked(st); }
     }, 10 * 60 * 1000);
@@ -341,8 +427,8 @@
     const nav = document.querySelector('.topnav');
     if (nav && !$('cl-acc-btn')) {
       const b = document.createElement('button');
-      b.id = 'cl-acc-btn'; b.className = 'cl-top-btn'; b.onclick = showAccount;
-      b.textContent = '👤 ' + (status.full_name || user.email).split(' ')[0];
+      b.id = 'cl-acc-btn'; b.className = 'cl-top-btn'; b.onclick = (viewMode && viewMode.demo) ? () => exitDemo('signup') : showAccount;
+      b.textContent = (viewMode && viewMode.demo) ? '✨ أنشئ حسابك' : '👤 ' + (status.full_name || user.email).split(' ')[0];
       nav.appendChild(b);
     }
     // القائمة الجانبية
@@ -356,7 +442,8 @@
     // تنبيه قرب انتهاء الفترة
     const left = daysLeft(status.expires_at);
     if (!status.is_admin && !viewMode && left <= 5) banner('⏳ متبقي ' + left + ' يوم على انتهاء ' + (daysSinceCreate() <= (C.TRIAL_DAYS || 15) ? 'الفترة التجريبية' : 'الاشتراك') + '. تواصل مع ' + esc(C.PROVIDER_NAME || 'مزود الخدمة') + ' للتجديد.', '#FFF8E6', '#8a5a00');
-    if (viewMode) banner('👁️ تشاهد حساب <b>' + esc(viewMode.email) + '</b> للعرض فقط — أي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitView()">رجوع لحسابي</button>', '#F3E8FF', '#6b21a8');
+    if (viewMode && viewMode.demo) banner('أنت في وضع التجربة ببيانات نموذجية، وأي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitDemo(\'signup\')">أنشئ حسابك مجاناً</button> <button class="cl-btn cl-sm cl-sec" onclick="Cloud.exitDemo(\'login\')">تسجيل الدخول</button>', '#fff7e6', '#7a4b00');
+    else if (viewMode) banner('👁️ تشاهد حساب <b>' + esc(viewMode.email) + '</b> للعرض فقط — أي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitView()">رجوع لحسابي</button>', '#F3E8FF', '#6b21a8');
     const ind = $('sb-indicator'); if (ind) ind.style.display = 'none';
   }
   function banner(html, bg, color) {
@@ -550,7 +637,7 @@
 
   /* ---------------- البداية ---------------- */
   window.Cloud = {
-    auth: showAuth, login, signup, forgot, setPass, logout, account: showAccount, admin: openAdmin, exitView,
+    auth: showAuth, demo: startDemo, exitDemo, login, signup, forgot, setPass, logout, account: showAccount, admin: openAdmin, exitView,
     _f: (k) => { aFilter = k; renderAdmin(); }, _s: (v) => { aSearch = v; renderAdmin(); }, _d: openDetail,
     _t: (t) => { detail.tab = t; renderDetail(); }, _r: renewDays, _rd: renewDate, _bk: backup, _view: viewAccount,
     _dis: (v) => updAcc({ disabled: v }, v ? '⛔ تم إيقاف الحساب' : '✅ تمت إعادة التفعيل'),
@@ -582,7 +669,10 @@
     sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') showAuth('newpass'); });
     const { data } = await sb.auth.getSession();
     if (isRecovery) return showAuth('newpass');
-    if (data.session) boot(data.session); else showAuth('login');
+    let tab0 = 'login';
+    try { tab0 = sessionStorage.getItem('mz-tab') || 'login'; sessionStorage.removeItem('mz-tab'); } catch (e) { }
+    if (lsGet('cloud_uid') === 'demo') { clearLocalApp(); lsDel('cloud_uid'); }
+    if (data.session) boot(data.session); else showAuth(tab0);
   }
   window.Cloud._start = start;
 })();

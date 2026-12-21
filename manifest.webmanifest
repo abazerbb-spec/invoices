@@ -1,0 +1,18 @@
+{
+  "name": "ميزان — الفواتير والحسابات",
+  "short_name": "ميزان",
+  "description": "فواتير، عروض أسعار، سندات، مخزون وتقارير من جوالك ومن أي مكان",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04261f",
+  "theme_color": "#064e3b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

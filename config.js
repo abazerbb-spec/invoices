@@ -2,6 +2,11 @@
    إعدادات البرنامج — عدّل القيم بين علامات التنصيص فقط
    ========================================================= */
 window.APP_CONFIG = {
+  // اسم البرنامج كما يظهر في صفحة الدخول
+  APP_NAME: "ميزان",
+  BRAND_NAME_EN: "MIZAN",
+  BRAND_TAGLINE: "حساباتك بدقة، أينما كنت",
+
   // من Supabase → Project Settings → API
   SUPABASE_URL: "https://ndulanyprtkpxaidunfu.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable__baj7-r1LCYMCok8M5pqRw_US_aclSB",
