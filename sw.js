@@ -1,8 +1,8 @@
 /* ميزان — Service Worker
    الملفات تُجلب من الشبكة أولاً (حتى تصل التحديثات فوراً)، والنسخة المحفوظة تُستخدم فقط عند انقطاع الإنترنت.
    طلبات Supabase والخطوط الخارجية لا تُخزَّن. */
-const CACHE = 'mizan-v44-1';
-const CORE = ['./', './index.html', './countries.js', './offers.js', './guide.js', './ledger.js', './cloud.js', './config.js', './i18n.js', './mizan-auth.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'mizan-v45';
+const CORE = ['./', './index.html', './countries.js', './offers.js', './guide.js', './ledger.js', './sync.js', './team.js', './cloud.js', './config.js', './i18n.js', './mizan-auth.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

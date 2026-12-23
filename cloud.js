@@ -15,6 +15,7 @@
   const lsDel = (k) => rawRemove.call(localStorage, k);
 
   let sb = null, user = null, status = null, viewMode = null, appStarted = false;
+  const member = () => !!(status && status.role && status.role !== 'owner'); // موظف داخل حساب غيره
 
   /* ---------------- الدول: العملة ونسبة الضريبة وشكل الفاتورة ---------------- */
   // القائمة نفسها في countries.js
@@ -106,7 +107,7 @@
     const M = window.MizanAuth, ic = M.ic, B = M.BR;
     const f = (icon, input, eye) => '<div class="mz-f">' + ic(icon) + input + (eye ? '<button type="button" class="mz-eye" aria-label="إظهار كلمة المرور">' + ic('eye') + '</button>' : '') + '</div>';
     const tabs = '<div class="cl-tabs"><button class="' + (tab === 'login' ? 'on' : '') + '" onclick="Cloud.auth(\'login\')">تسجيل الدخول</button><button class="' + (tab === 'signup' ? 'on' : '') + '" onclick="Cloud.auth(\'signup\')">حساب جديد</button></div>';
-    const head = { login: ['مرحباً بك في ' + esc(B.ar), 'سجّل دخولك وتابع أعمالك من أي مكان'], signup: ['ابدأ مع ' + esc(B.ar), 'أنشئ حسابك في أقل من دقيقة'], forgot: ['استعادة كلمة المرور', 'اكتب إيميلك وسنرسل لك رابطاً لتعيين كلمة مرور جديدة'], newpass: ['كلمة مرور جديدة', 'اكتب كلمة المرور الجديدة لحسابك'] }[tab] || ['', ''];
+    const head = { login: ['مرحباً بك في ' + esc(B.ar), 'سجّل دخولك وتابع أعمالك من أي مكان'], signup: ['ابدأ مع ' + esc(B.ar), 'أنشئ حسابك في أقل من دقيقة'], forgot: ['استعادة كلمة المرور', 'اكتب إيميلك وسنرسل لك رابطاً لتعيين كلمة مرور جديدة'], newpass: ['كلمة مرور جديدة', 'اكتب كلمة المرور الجديدة لحسابك'], invite: Team.inviteHead() }[tab] || ['', ''];
     let body = '';
     if (tab === 'login') body =
       f('mail', '<input id="cl-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">') +
@@ -129,6 +130,7 @@
     else if (tab === 'newpass') body =
       f('lock', '<input id="cl-pass" type="password" placeholder="كلمة المرور الجديدة" autocomplete="new-password">', true) +
       '<button class="cl-btn" onclick="Cloud.setPass()">حفظ</button>';
+    else if (tab === 'invite') body = Team.inviteBody(f);
     const extra = (tab === 'login' || tab === 'signup')
       ? '<button class="mz-demo" onclick="Cloud.demo()">' + ic('eye') + 'جرّب البرنامج الآن بدون تسجيل</button>' +
         '<button class="mz-demo" onclick="Guide.open()">' + ic('book') + 'شوف كل إمكانيات البرنامج</button>' +
@@ -187,7 +189,7 @@
     if (window.Ledger) Ledger.demo(co.nameAr, day, lsSet);
   }
   function startDemo() {
-    if (lsGet('cloud_uid') && lsGet('cloud_uid') !== 'demo' && dirty.size) return msg('cl-msg', 'عندك تعديلات لم تُرفع بعد. سجّل دخولك أولاً ليتم حفظها.');
+    if (lsGet('cloud_uid') && lsGet('cloud_uid') !== 'demo' && (dirty.size || !Sync.idle())) return msg('cl-msg', 'عندك تعديلات لم تُرفع بعد. سجّل دخولك أولاً ليتم حفظها.');
     viewMode = { demo: true, email: 'demo' };
     user = { id: 'demo', email: 'demo' };
     status = { active: true, is_admin: false, full_name: 'زائر', expires_at: new Date(Date.now() + 864e6).toISOString(), country: guessCountry() || 'SA' };
@@ -298,7 +300,7 @@
     await flush();
     try { await sb.auth.signOut(); } catch (e) { }
     sessionStorage.removeItem('cloud_view');
-    if (!dirty.size) { clearLocalApp(); lsDel('cloud_uid'); } // لا تبقى بيانات الحساب على هذا الجهاز بعد الخروج
+    if (!dirty.size && Sync.idle()) { clearLocalApp(); lsDel('cloud_uid'); } // لا تبقى بيانات الحساب على هذا الجهاز بعد الخروج
     location.reload();
   }
 
@@ -312,6 +314,11 @@
     throw new Error('تعذّر قراءة بيانات الحساب. تأكد أن ملف setup.sql تم تشغيله في Supabase.');
   }
   function showLocked(st) {
+    if (st.role && st.role !== 'owner') {
+      screen('<div translate="no"><div class="cl-logo">🔒</div><h2>' + I18N.T('الحساب مقفل', 'Account locked') + '</h2><p class="cl-p">' + (st.disabled ? I18N.T('صاحب الحساب أوقف دخولك.', 'The account owner has turned off your access.') : I18N.T('اشتراك الشركة انتهى.', 'The company subscription has ended.')) + '<br>' + I18N.T('تواصل مع صاحب الحساب', 'Please contact the account owner') + (st.org_name ? ': <b>' + esc(st.org_name) + '</b>' : '') + '.</p>' +
+        '<div class="cl-row"><button class="cl-btn" onclick="location.reload()">' + I18N.T('تحقق مرة أخرى', 'Check again') + '</button><button class="cl-btn cl-sec" onclick="Cloud.logout()">' + I18N.T('خروج', 'Sign out') + '</button></div></div>');
+      return;
+    }
     const why = st.disabled ? 'تم إيقاف هذا الحساب.' : st.lock_reason === 'device' ? 'هذا الجهاز استُخدم لفترة تجريبية في حساب سابق، لذلك يحتاج الحساب تفعيلاً.' :
       'انتهت ' + ((st.settings ? !st.subscribed_at : daysSinceCreate(st) <= (C.TRIAL_DAYS || 15) + 1) ? 'الفترة التجريبية' : 'مدة الاشتراك') + ' بتاريخ ' + fmtDate(st.expires_at) + '.';
     screen('<div class="cl-logo">🔒</div><h2>الحساب مقفل</h2>' +
@@ -355,29 +362,37 @@
     pushing = false;
     if (dirty.size) schedulePush();
   }
-  async function flush() { clearTimeout(pushTimer); if (dirty.size) await push(); }
+  async function flush() { clearTimeout(pushTimer); if (dirty.size) await push(); await Sync.flush(); }
 
   function installHooks() {
     S.setItem = function (k, v) {
       rawSet.call(this, k, v);
       if (this === localStorage && isAppKey(k)) {
         if (viewMode) return;
+        if (Sync.shared(k)) return Sync.changed(k); // سجل بسجل
         dirty.add(k); saveDirty(); schedulePush();
       }
     };
     S.removeItem = function (k) {
       rawRemove.call(this, k);
-      if (this === localStorage && isAppKey(k) && !viewMode) { dirty.add(k); saveDirty(); schedulePush(); }
+      if (this === localStorage && isAppKey(k) && !viewMode) { if (Sync.shared(k)) return Sync.changed(k); dirty.add(k); saveDirty(); schedulePush(); }
     };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
     window.addEventListener('pagehide', () => { flush(); });
-    window.addEventListener('online', schedulePush);
+    window.addEventListener('online', () => { schedulePush(); Sync.poke(); });
   }
 
+  // كل بيانات حساب بالشكل القديم (مفتاح وقيمة)، للمدير فقط
   async function pullData(uid) {
-    const { data, error } = await sb.from('user_data').select('key,value').eq('user_id', uid);
+    const { data, error } = await sb.rpc('admin_org_rows', { p_org: uid });
     if (error) throw error;
     return data || [];
+  }
+  // إعدادات شخصية لكل مستخدم: الترحيب، الضبط، موعد آخر نسخة احتياطية، نصوص الرسائل
+  async function pullMine() {
+    const { data, error } = await sb.from('user_data').select('key,value').eq('user_id', user.id);
+    if (error) throw error;
+    return (data || []).filter((r) => !Sync.shared(r.key));
   }
   function clearLocalApp() {
     const ks = [];
@@ -401,18 +416,25 @@
         (await pullData(view.id)).forEach((r) => lsSet(r.key, r.value));
         lsSet('cloud_uid', 'view:' + view.id);
       } else {
-        const sameUser = lsGet('cloud_uid') === user.id;
-        if (sameUser && dirty.size) await push(); // ارفع أي تعديلات لم تُرفع من قبل
+        const sameUser = lsGet('cloud_uid') === user.id, localKeys = [];
+        for (let i = 0; sameUser && i < localStorage.length; i++) { const k = localStorage.key(i); if (isAppKey(k)) localKeys.push(k); }
         if (!sameUser) { dirty.clear(); saveDirty(); }
-        const rows = await pullData(user.id);
-        if (rows.length || !sameUser) {
-          clearLocalApp();
-          rows.forEach((r) => lsSet(r.key, r.value));
-        } else if (sameUser) {
-          // أول مرة لهذا الحساب على السحابة لكن عنده بيانات محلية: ارفعها
-          for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isAppKey(k)) dirty.add(k); }
-          saveDirty();
-        }
+        const old = [...dirty].filter(Sync.shared); // باقي من صفحة أقدم من v45
+        await Sync.load({
+          dirty: old,
+          pushOld: async () => { // حساب لم يُنقل بعد: نرفع ما على الجهاز بالطريقة القديمة ثم يُنقل كله مرة واحدة
+            if (localKeys.length && !(await pullMine()).length) { const { count } = await sb.from('user_data').select('key', { count: 'exact', head: true }).eq('user_id', user.id); if (!count) localKeys.forEach((k) => dirty.add(k)); }
+            if (dirty.size) { await push(); if ([...dirty].some(Sync.shared)) throw new Error(I18N.T('تعذّر رفع تعديلات محفوظة على هذا الجهاز. تأكد من الإنترنت ثم أعد المحاولة.', 'Could not upload changes saved on this device. Check your connection and try again.')); }
+          },
+          clear: () => {
+            old.forEach((k) => dirty.delete(k)); saveDirty();
+            for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (isAppKey(k) && Sync.shared(k)) lsDel(k); }
+          }
+        });
+        if (dirty.size) await push();
+        const mine = await pullMine();
+        if (!sameUser || mine.length) for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (isAppKey(k) && !Sync.shared(k) && !dirty.has(k)) lsDel(k); }
+        mine.forEach((r) => { if (!dirty.has(r.key)) lsSet(r.key, r.value); });
         lsSet('cloud_uid', user.id);
       }
       if (!viewMode) applyCountry(status.country);
@@ -432,6 +454,8 @@
     const s = document.createElement('script');
     s.textContent = src.textContent;
     document.body.appendChild(s);
+    if (!viewMode) Sync.start();
+    Team.start();
     fillStatic();
     if (!window.VATR) document.querySelectorAll('.sidebar-item').forEach((e) => { e.innerHTML = e.innerHTML.replace('الفواتير الضريبية', 'الفواتير').replace('Tax invoices', 'Invoices'); });
     decorate();
@@ -440,9 +464,9 @@
     if (!(viewMode && viewMode.demo)) setInterval(async () => {
       const st = await fetchStatus().catch(() => null);
       if (st && !st.active) { await flush(); status = st; showLocked(st); }
-      else if (st && !viewMode) { status = st; Offers.strip(st); }
+      else if (st && !viewMode) { status = st; if (!member()) Offers.strip(st); }
     }, 10 * 60 * 1000);
-    if (!viewMode && !status.is_admin && !Guide.auto()) Offers.autoPopup(status);
+    if (!viewMode && !status.is_admin && !member() && !Guide.auto()) Offers.autoPopup(status);
   }
 
   function decorate() {
@@ -464,8 +488,8 @@
     }
     // تنبيه قرب انتهاء الفترة
     const left = daysLeft(status.expires_at);
-    const offered = !viewMode && Offers.strip(status);
-    if (!status.is_admin && !viewMode && !offered && left <= 5) banner('⏳ متبقي ' + left + ' يوم على انتهاء ' + ((status.settings ? !status.subscribed_at : daysSinceCreate() <= (C.TRIAL_DAYS || 15)) ? 'الفترة التجريبية' : 'الاشتراك') + '. تواصل مع ' + esc(C.PROVIDER_NAME || 'مزود الخدمة') + ' للتجديد.', '#FFF8E6', '#8a5a00');
+    const offered = !viewMode && !member() && Offers.strip(status);
+    if (!member() && !status.is_admin && !viewMode && !offered && left <= 5) banner('⏳ متبقي ' + left + ' يوم على انتهاء ' + ((status.settings ? !status.subscribed_at : daysSinceCreate() <= (C.TRIAL_DAYS || 15)) ? 'الفترة التجريبية' : 'الاشتراك') + '. تواصل مع ' + esc(C.PROVIDER_NAME || 'مزود الخدمة') + ' للتجديد.', '#FFF8E6', '#8a5a00');
     if (viewMode && viewMode.demo) banner('أنت في وضع التجربة ببيانات نموذجية، وأي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitDemo(\'signup\')">أنشئ حسابك مجاناً</button> <button class="cl-btn cl-sm cl-sec" onclick="Cloud.exitDemo(\'login\')">تسجيل الدخول</button>', '#fff7e6', '#7a4b00');
     else if (viewMode) banner('👁️ تشاهد حساب <b>' + esc(viewMode.email) + '</b> للعرض فقط — أي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitView()">رجوع لحسابي</button>', '#F3E8FF', '#6b21a8');
     const ind = $('sb-indicator'); if (ind) ind.style.display = 'none';
@@ -480,12 +504,13 @@
     const left = daysLeft(status.expires_at);
     modal('cl-acc', '👤 حسابي', '<div class="cl-kv"><span>الاسم</span><b>' + esc(status.full_name || '—') + '</b></div>' +
       '<div class="cl-kv"><span>الإيميل</span><b>' + esc(user.email) + '</b></div>' +
+      (member() ? '<div class="cl-kv" translate="no"><span>' + I18N.T('الشركة', 'Company') + '</span><b>' + esc(status.org_name || '') + '</b></div><div class="cl-kv" translate="no"><span>' + I18N.T('صلاحيتك', 'Your role') + '</span><b>' + Team.roleName(status.role) + '</b></div>' : '') +
       '<div class="cl-kv"><span>الدولة</span><b>' + GEO.label(status.country) + '</b></div>' +
       '<p class="cl-small" style="text-align:right">' + esc(ctry(status.country).note) + '</p>' +
       '<div class="cl-kv"><span>الحالة</span><b>' + (status.is_admin ? '🛡️ مدير' : '✅ فعّال') + '</b></div>' +
-      (status.is_admin ? '' : '<div class="cl-kv"><span>صالح حتى</span><b>' + fmtDate(status.expires_at) + ' (' + left + ' يوم)</b></div>') +
+      (status.is_admin || member() ? '' : '<div class="cl-kv"><span>صالح حتى</span><b>' + fmtDate(status.expires_at) + ' (' + left + ' يوم)</b></div>') +
       '<div class="cl-kv"><span>الحفظ</span><b>☁️ كل بياناتك تُحفظ تلقائياً في السحابة</b></div>' +
-      (status.is_admin ? '' : '<p class="cl-p" style="margin-top:12px">باقات التجديد:</p>' + (Offers.block(status) || plansHtml()) + contactHtml()) +
+      (status.is_admin || member() ? '' : '<p class="cl-p" style="margin-top:12px">باقات التجديد:</p>' + (Offers.block(status) || plansHtml()) + contactHtml()) +
       '<div class="cl-row" style="margin-top:14px"><button class="cl-btn cl-sec" onclick="Cloud.logout()">🚪 تسجيل الخروج</button></div>');
   }
   function modal(id, title, body, wide) {
@@ -654,6 +679,12 @@
   }
   function exitView() { sessionStorage.removeItem('cloud_view'); clearLocalApp(); lsDel('cloud_uid'); location.reload(); }
 
+  const toast = (t) => { try { custToast(t); const e = $('cu-toast'); clearTimeout(e._h); e._h = setTimeout(() => { e.style.display = 'none'; }, 7000); } catch (e) { console.warn(t); } };
+  Sync.init({
+    sb: () => sb, user: () => user, viewing: () => !!viewMode, esc, modal, sync: setSync, toast,
+    recheck: async () => { const st = await fetchStatus().catch(() => null); if (st && !st.active) { status = st; showLocked(st); return true; } return false; }
+  });
+  Team.init({ sb: () => sb, C, esc, modal, fmtDate, msg, status: () => status, viewing: () => viewMode, showAuth, authErr, boot, toast });
   Guide.init({ esc, status: () => status, viewing: () => !!viewMode });
   Offers.init({
     C, esc, modal, fmtDate, updAcc, renderAdmin, needsCare, sb: () => sb, user: () => user, status: () => status, live: () => !!status, viewing: () => !!viewMode,
@@ -706,6 +737,7 @@
     sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') showAuth('newpass'); });
     const { data } = await sb.auth.getSession();
     if (isRecovery) return showAuth('newpass');
+    if (await Team.invited(data.session)) return;
     let tab0 = 'login';
     try { tab0 = sessionStorage.getItem('mz-tab') || 'login'; sessionStorage.removeItem('mz-tab'); } catch (e) { }
     if (lsGet('cloud_uid') === 'demo') { clearLocalApp(); lsDel('cloud_uid'); }

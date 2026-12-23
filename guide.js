@@ -8,7 +8,7 @@
   'use strict';
   const T = (ar, en) => I18N.T(ar, en);
   const KEY = 'inv2_guide'; // يُحفظ في السحابة مع بيانات الحساب، فلا يتكرر على جهاز آخر
-  const SEEN = 'w2'; // نغيّره عند إضافة إمكانيات كبيرة ليظهر الترحيب مرة واحدة للحسابات القديمة
+  const SEEN = 'w3'; // نغيّره عند إضافة إمكانيات كبيرة ليظهر الترحيب مرة واحدة للحسابات القديمة
   let X = null, i = -1, live = false, hub = false;
   const css = document.createElement('style');
   css.textContent = `
@@ -69,6 +69,7 @@
 
   /* ---------- 1) شاشة الترحيب ---------- */
   // المجموعة: [المفتاح، الأيقونة، الاسم]
+  const can = (pg) => !inApp() || X.viewing() || !window.Team || !Team.blocked(pg); // الموظف يشوف صفحاته فقط
   const groups = () => [['sell', '🧾', T('البيع والمستندات', 'Sales & documents')], ['cash', '💰', T('فلوسك', 'Your money')], ['acc', '📒', T('المحاسبة', 'Accounting')], ['buy', '🚚', T('الموردين والبنوك', 'Suppliers & banks')], ['stock', '📦', T('المخزون والضريبة', 'Stock & tax')], ['more', '✨', T('أدوات تسهّل شغلك', 'Tools that help')]];
   // الميزة: [المفتاح، المجموعة، الصفحة، الأيقونة، الاسم، السطر المختصر، التفاصيل]
   const features = () => [
@@ -92,6 +93,7 @@
     ['ai', 'more', 'ai', '🤖', T('المساعد الذكي', 'AI assistant'), T('ارفع جدول وخليه يجهّز المستند', 'Upload a table and get a document'), [T('جداول Excel وCSV تتحول لعرض سعر أو فاتورة تراجعها', 'Excel and CSV tables become a quote or invoice for you to review'), T('الصور وملفات PDF تحتاج مفتاح ذكاء اصطناعي خاص بيك', 'Pictures and PDFs need your own AI key')]],
     ['import', 'more', 'import', '📥', T('استيراد من Excel', 'Import from Excel'), T('ما تبدأ من الصفر', 'No need to start from zero'), [T('عملاء ومنتجات وموردين وأرصدة قديمة ودليل حسابات', 'Customers, products, suppliers, old balances and a chart of accounts'), T('نماذج جاهزة تملاها وترفعها', 'Ready templates to fill in and upload')]],
     ['companies', 'more', 'companies', '🏢', T('أكثر من شركة', 'More than one company'), T('كل شركة بحساباتها ومخزونها', 'Each with its own accounts and stock'), [T('شعار وتصميم وترقيم لكل شركة', 'A logo, design and numbering for each'), T('عدد الشركات حسب اشتراكك', 'The number of companies depends on your plan')]],
+    ['team', 'more', 'team', '👥', T('الموظفون والصلاحيات', 'Staff and roles'), T('كل موظف يشوف المسموح ليه بس', 'Each person sees only what you allow'), [T('مدير ومحاسب ومبيعات، ولكل واحد شركاته', 'Manager, accountant and sales, each with their own companies'), T('تشتغلوا في نفس الوقت، وما في زول بيمسح شغل التاني', 'Work at the same time without overwriting each other'), T('سجل بمنو أضاف أو عدّل أو حذف', 'A log of who added, changed or deleted what')]],
     ['prefs', 'more', 'prefs', '🌍', T('أي دولة، عربي وإنجليزي', 'Any country, Arabic and English'), T('عملتك وضريبتك مضبوطة', 'Your currency and tax are set'), [T('كل دول العالم وعملاتها', 'Every country and its currency'), T('البرنامج كله بالعربي أو الإنجليزي', 'The whole program in Arabic or English'), T('يشتغل على الجوال والكمبيوتر بنفس البيانات', 'Phone and computer, with the same data')]],
     ['backup', 'more', 'backup', '☁️', T('حفظ سحابي ونسخ احتياطي', 'Cloud saving and backup'), T('بياناتك معاك في أي جهاز', 'Your data on any device'), [T('كل تعديل بيتحفظ في السحابة', 'Every change is saved to the cloud'), T('نسخة يومية تلقائية، وتنزيل نسخة في أي وقت', 'An automatic daily copy, and a download any time')]]
   ];
@@ -100,7 +102,7 @@
     ['trade', '🛒', T('تجارة وبيع بضاعة', 'Trading'), T('أهم حاجة ليك: البضاعة، والموردين، ومين لسه ما دفع. ابدأ بديل.', 'What matters most to you is stock, suppliers and who has not paid. Start here.'), ['invoices', 'inventory', 'suppliers', 'collect', 'profit', 'reports']],
     ['serv', '🛠️', T('خدمات وصيانة', 'Services'), T('عرض سعر سريع، وفاتورة، وتحصيل. وتعرف ربحك بعد المصروفات.', 'A quick quote, an invoice and collection, then your profit after expenses.'), ['quotations', 'invoices', 'deliveries', 'collect', 'profit', 'statement']],
     ['build', '🏗️', T('مقاولات ومشاريع', 'Contracting'), T('اعمل مركز تكلفة لكل مشروع، وشوف كل مشروع كسب كم.', 'Create a cost center for each project and see what each one earned.'), ['contracts', 'quotations', 'coa', 'suppliers', 'assets', 'finance']],
-    ['big', '🏢', T('شركة كبيرة', 'Large company'), T('دورة محاسبية كاملة: من شجرة الحسابات لحدي إقفال السنة.', 'A full accounting cycle, from the chart of accounts to closing the year.'), ['coa', 'journal', 'banks', 'assets', 'finance', 'closing']]
+    ['big', '🏢', T('شركة كبيرة', 'Large company'), T('دورة محاسبية كاملة: من شجرة الحسابات لحدي إقفال السنة.', 'A full accounting cycle, from the chart of accounts to closing the year.'), ['coa', 'journal', 'banks', 'team', 'finance', 'closing']]
   ];
   let W = { ty: '', tab: 'sell', open: '', amt: '1000' };
   const inApp = () => !!X.status(), arr = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
@@ -111,15 +113,15 @@
     return (v ? li(T('الضريبة ', 'Tax ') + Math.round(rate * 1e4) / 100 + '%', v) : '') + li(T('إجمالي الفاتورة', 'Invoice total'), n + v) + '<dt class="h">' + T('والقيد اتسجل براهو:', 'And the entry is created for you:') + '</dt>' + li(T('مدين: العملاء', 'Debit: customers'), n + v) + li(T('دائن: المبيعات', 'Credit: sales'), n) + (v ? li(T('دائن: ضريبة المبيعات', 'Credit: sales tax'), v) : '');
   }
   function drawHub(focus) {
-    let g = document.getElementById('gw'); const E = X.esc, app = inApp(), demo = X.viewing(), nm = app && !demo ? first() : '', y = types().find((t) => t[0] === W.ty), F = features(), top = g ? g.firstChild.scrollTop : 0;
+    let g = document.getElementById('gw'); const E = X.esc, app = inApp(), demo = X.viewing(), nm = app && !demo ? first() : '', y = types().find((t) => t[0] === W.ty), F = features().filter((f) => can(f[2])), top = g ? g.firstChild.scrollTop : 0;
     if (!g) { g = document.createElement('div'); g.id = 'gw'; g.setAttribute('translate', 'no'); document.body.appendChild(g); }
-    const list = W.tab === 'me' && y ? y[4].map((k) => F.find((f) => f[0] === k)) : F.filter((f) => f[1] === W.tab), td = app && !demo ? todo() : [], ok = td.filter((t) => t[2]).length, fresh = app && !demo && ok < 3;
+    const list = W.tab === 'me' && y ? y[4].map((k) => F.find((f) => f[0] === k)).filter(Boolean) : F.filter((f) => f[1] === W.tab), td = app && !demo ? todo().filter((t) => can(t[0])) : [], ok = td.filter((t) => t[2]).length, fresh = app && !demo && ok < 3;
     const tab = (k, t) => '<button data-f="tab-' + k + '" aria-pressed="' + (W.tab === k) + '" onclick="Guide.set(\'tab\',\'' + k + '\')">' + t + '</button>';
     g.innerHTML = '<div class="gw-b" role="dialog" aria-modal="true" aria-labelledby="gw-t" tabindex="-1"><div class="gw-hero"><button class="gw-x" data-f="x" onclick="Guide.close()">✕ ' + T('إغلاق', 'Close') + '</button><div><h2 id="gw-t">' + (nm ? T('أهلاً ', 'Welcome, ') + E(nm) + T('، نوّرت ميزان 👋', ' 👋') : T('أهلاً بيك في ميزان 👋', 'Welcome to Mizan 👋')) + '</h2><p>' + T('من أول عرض سعر لحدي إقفال السنة المالية: مبيعاتك وتحصيلك ومخزونك وحساباتك في مكان واحد. اكتب الفاتورة مرة، والباقي على البرنامج.', 'From your first quote to closing the financial year: sales, collections, stock and accounts in one place. Write the invoice once and the program does the rest.') + '</p><div class="gw-go">' +
       (app ? '<button class="gw-p" data-f="tour" onclick="Guide.tour()">▶ ' + T('اشرح لي خطوة بخطوة', 'Show me step by step') + '</button>' + (fresh ? '' : '<button class="gw-p s" data-f="inv" onclick="Guide.tryIt(\'invoices\')">' + T('افتح الفواتير', 'Open invoices') + '</button>') : '<button class="gw-p" data-f="demo" onclick="Guide.tryIt(\'dashboard\')">▶ ' + T('جرّبه الآن بدون تسجيل', 'Try it now, no sign-up') + '</button><button class="gw-p s" data-f="su" onclick="Guide.close();Cloud.auth(\'signup\')">' + T('أنشئ حسابك', 'Create an account') + '</button>') + '</div></div>' +
       '<div class="gw-try"><label for="gw-a">' + T('جرّب: اكتب مبلغ بيع', 'Try it: type a sale amount') + '<input id="gw-a" data-f="amt" type="number" inputmode="decimal" min="0" value="' + E(W.amt) + '" oninput="Guide.amt(this.value)"></label><dl id="gw-s" aria-live="polite">' + sample() + '</dl></div></div>' +
       '<div class="gw-m"><h3>' + T('شغلك في شنو؟', 'What kind of business do you run?') + '</h3><div class="gw-ty">' + types().map((t) => '<button data-f="ty-' + t[0] + '" aria-pressed="' + (W.ty === t[0]) + '" onclick="Guide.set(\'ty\',\'' + t[0] + '\')">' + t[1] + ' ' + t[2] + '</button>').join('') + '</div>' +
-      '<h3>' + T('كل إمكانيات البرنامج', 'Everything the program can do') + '</h3><div class="gw-tabs">' + (y ? tab('me', '⭐ ' + T('الأنسب ليك', 'Best for you')) : '') + groups().map((x) => tab(x[0], x[1] + ' ' + x[2])).join('') + '</div>' + (W.tab === 'me' && y ? '<p class="gw-why">' + y[3] + '</p>' : '') +
+      '<h3>' + T('كل إمكانيات البرنامج', 'Everything the program can do') + '</h3><div class="gw-tabs">' + (y ? tab('me', '⭐ ' + T('الأنسب ليك', 'Best for you')) : '') + groups().filter((x) => F.some((f) => f[1] === x[0])).map((x) => tab(x[0], x[1] + ' ' + x[2])).join('') + '</div>' + (W.tab === 'me' && y ? '<p class="gw-why">' + y[3] + '</p>' : '') +
       '<div class="gw-fs">' + list.map((f) => { const o = W.open === f[0]; return '<div class="gw-f"><button data-f="f-' + f[0] + '" aria-expanded="' + o + '" onclick="Guide.set(\'open\',\'' + f[0] + '\')"><span aria-hidden="true" style="font-size:21px">' + f[3] + '</span><span><b>' + f[4] + '</b><small>' + f[5] + '</small></span><span class="ch" aria-hidden="true">' + (o ? '−' : '+') + '</span></button>' + (o ? '<div class="gw-d"><ul>' + f[6].map((d) => '<li>' + d + '</li>').join('') + '</ul><button data-f="go-' + f[0] + '" onclick="Guide.tryIt(\'' + f[2] + '\')">' + (app ? T('افتح الصفحة', 'Open the page') : T('جرّبها ببيانات تجريبية', 'Try it with sample data')) + '</button></div>' : '') + '</div>'; }).join('') + '</div>' +
       (td.length && ok < td.length ? '<div class="gw-st"><h3>' + T('خطوات البداية: تم ', 'Getting started: ') + ok + T(' من ', ' of ') + td.length + T('', ' done') + '</h3><progress max="' + td.length + '" value="' + ok + '" aria-label="' + T('التقدم', 'Progress') + '"></progress>' + td.map((t) => '<button data-f="td-' + t[0] + '" class="' + (t[2] ? 'ok' : '') + '" onclick="Guide.tryIt(\'' + t[0] + '\')"><span>' + (t[2] ? '✅' : '⬜') + '</span>' + t[1] + (t[2] ? '' : '<i>' + T('ابدأ', 'Start') + '</i>') + '</button>').join('') + '</div>' : '') +
       '<p class="gw-ft">' + (app ? T('الشاشة دي بتلقاها في أي وقت في القائمة: "دليل الاستخدام". ولأي سؤال أرسل "ألو" على الواتساب.', 'You can reopen this any time from the menu: "User guide". For any question, send "Hello" on WhatsApp.') : T('عندك سؤال قبل ما تبدأ؟ أرسل "ألو" على الواتساب.', 'A question before you start? Send "Hello" on WhatsApp.')) + '</p></div></div>';
@@ -156,9 +158,9 @@
       { pg: 'finance', at: '#page-finance .page-header', h: T('القوائم المالية', 'Financial statements'), p: T('قائمة الدخل والميزانية والتدفقات النقدية وأعمار الديون، جاهزة للطباعة وExcel.', 'Income statement, balance sheet, cash flow and aging, ready to print or export to Excel.') },
       { pg: 'inventory', at: '#page-inventory .btn.primary', h: T('المخزون', 'Inventory'), p: T('أضف أصنافك بالكمية وسعر التكلفة. كل فاتورة بنفس اسم الصنف تنقص من المخزون.', 'Add your items with quantity and cost price. Each invoice using the same item name reduces the stock.') },
       { pg: 'reports', at: '#page-reports .page-header', h: T('التقارير والضريبة', 'Reports and tax'), p: T('ملخص المبيعات والضريبة لأي فترة، جاهز للطباعة.', 'A sales and tax summary for any period, ready to print.') },
-      { hero: 1, h: T('جاهز تبدأ 🎉', 'You are ready 🎉'), p: T('لو لسه ما أضفت شركتك، ابدأ بيها، وبعدها اعمل أول فاتورة. كل شغلك بيتحفظ تلقائياً.', 'If you have not added your company yet, start there, then create your first invoice. Your work is saved automatically.'),
+      { hero: 1, h: T('جاهز تبدأ 🎉', 'You are ready 🎉'), p: !can('companies') ? T('كل شغلك بيتحفظ تلقائياً، وزملاءك بيشوفوه أول بأول.', 'Your work is saved automatically and your teammates see it as it happens.') : T('لو لسه ما أضفت شركتك، ابدأ بيها، وبعدها اعمل أول فاتورة. كل شغلك بيتحفظ تلقائياً.', 'If you have not added your company yet, start there, then create your first invoice. Your work is saved automatically.'),
         more: T('تقدر تفتح الشرح وكل الإمكانيات في أي وقت من القائمة: "دليل الاستخدام".', 'You can open this guide and the full feature list any time from the menu: "User guide".') }
-    ];
+    ].filter((s) => !s.pg || can(s.pg));
   }
   const el = () => document.getElementById('gd');
   function draw() {
@@ -171,7 +173,7 @@
       (s.hero ? '<div class="gd-hero"><h3 id="gd-t">' + X.esc(s.h) + '</h3><p>' + X.esc(s.p) + '</p></div><p style="text-align:center">' + X.esc(s.more) + '</p>' : '<h3 id="gd-t">' + X.esc(s.h) + '</h3><p>' + X.esc(s.p) + '</p>') +
       '<div class="gd-bar"><b style="width:' + Math.round(i / (S.length - 1) * 100) + '%"></b></div>' +
       '<div class="gd-f">' + '<button class="cl-btn cl-sec" onclick="Guide.go(-1)">' + T('السابق', 'Previous') + '</button>' +
-      '<button class="cl-btn" id="gd-next" onclick="Guide.go(1)">' + (last ? T('افتح الشركات', 'Open companies') : T('التالي', 'Next')) + '</button></div></div>';
+      '<button class="cl-btn" id="gd-next" onclick="Guide.go(1)">' + (last ? (can('companies') ? T('افتح الشركات', 'Open companies') : T('ابدأ الشغل', 'Start working')) : T('التالي', 'Next')) + '</button></div></div>';
     place();
     [200, 450].forEach((ms) => setTimeout(() => live && place(), ms)); // حركة ظهور الصفحة تزيح الزر قليلاً
     const n = document.getElementById('gd-next'); if (n) n.focus({ preventScroll: true });
@@ -194,7 +196,7 @@
     live = false;
     window.nav(page || 'dashboard');
   }
-  function go(d) { const n = i + d; if (n >= steps().length) return close('companies'); if (n < 0) { const g = el(); if (g) g.remove(); live = false; return show(); } i = n; draw(); }
+  function go(d) { const n = i + d; if (n >= steps().length) return close(can('companies') ? 'companies' : 'invoices'); if (n < 0) { const g = el(); if (g) g.remove(); live = false; return show(); } i = n; draw(); }
   // يفتح مرة واحدة لكل حساب، جديداً كان أو قديماً. يرجع true إذا فُتح (فلا تظهر معه نافذة العرض)
   function auto() {
     if (localStorage.getItem(KEY) === SEEN) return false;

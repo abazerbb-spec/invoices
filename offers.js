@@ -302,11 +302,11 @@
     const d = new Date(base + s.extend_days * DAY);
     X.updAcc({ offer_ends_at: d.toISOString(), offer_extensions: (a.offer_extensions || 0) + 1, offer_extended_at: new Date(now()).toISOString() }, '🎁 تم تمديد العرض');
   }
-  const FIELDS = [['p6', 'سعر العرض: 6 شهور'], ['r6', 'السعر الأساسي: 6 شهور'], ['p12', 'سعر العرض: سنة'], ['r12', 'السعر الأساسي: سنة'], ['days', 'مدة العرض لكل عميل جديد (يوم)'], ['extend_days', 'مدة التمديد (يوم)'], ['extensions', 'عدد مرات التمديد التلقائي'], ['max_companies', 'أقصى عدد شركات للحساب (0 = بدون حد)']];
+  const FIELDS = [['p6', 'سعر العرض: 6 شهور'], ['r6', 'السعر الأساسي: 6 شهور'], ['p12', 'سعر العرض: سنة'], ['r12', 'السعر الأساسي: سنة'], ['days', 'مدة العرض لكل عميل جديد (يوم)'], ['extend_days', 'مدة التمديد (يوم)'], ['extensions', 'عدد مرات التمديد التلقائي'], ['max_companies', 'أقصى عدد شركات للحساب (0 = بدون حد)'], ['max_users', 'أقصى عدد موظفين للحساب غير المالك (0 = بدون حد)']];
   function prices() {
     const s = settings();
     X.modal('of-set', '🏷️ الأسعار والعرض', '<label class="cl-row" style="justify-content:flex-start;font-size:14px;font-weight:700"><input type="checkbox" id="of-on" style="width:auto"' + (s.on ? ' checked' : '') + '> العرض شغّال</label>' +
-      '<div class="of-form">' + FIELDS.map(([k, t]) => '<label>' + t + '<input id="of-' + k + '" type="number" min="0" dir="ltr" value="' + (+s[k]) + '"></label>').join('') + '</div>' +
+      '<div class="of-form">' + FIELDS.map(([k, t]) => '<label>' + t + '<input id="of-' + k + '" type="number" min="0" dir="ltr" value="' + (s[k] == null && k === 'max_users' ? 3 : +s[k]) + '"></label>').join('') + '</div>' +
       '<p class="cl-small">السعر الأساسي يظهر مشطوباً بالأحمر، ويصير هو السعر الفعلي للعميل بعد انتهاء عرضه وتمديداته. إذا أوقفت العرض يظهر السعر الأساسي للجميع. مدة العرض الجديدة تسري على من يسجّل بعد الحفظ.</p>' +
       '<div class="cl-row"><button class="cl-btn" onclick="Offers.savePrices()">💾 حفظ</button></div><div id="of-smsg" class="cl-msg"></div>');
   }
@@ -362,10 +362,12 @@
     const m = coLimit(); e.setAttribute('translate', 'no');
     e.textContent = m ? T(e.dataset.n + ' من ' + m + ' شركات', e.dataset.n + ' of ' + m + ' companies') : '';
   }
-  const limitField = (a) => (settings() && !a.is_admin ? '<div class="cl-kv"><span>حد الشركات</span><input id="cl-e-max" type="number" min="0" dir="ltr" value="' + (a.max_companies == null ? '' : +a.max_companies) + '" placeholder="' + (+settings().max_companies || 0) + '"></div><p class="cl-small">فارغ = الحد العام، و0 = بدون حد. عنده الآن: <b>' + (+a.companies_count || 0) + '</b></p>' : '');
+  const limitField = (a) => (settings() && !a.is_admin ? '<div class="cl-kv"><span>حد الشركات</span><input id="cl-e-max" type="number" min="0" dir="ltr" value="' + (a.max_companies == null ? '' : +a.max_companies) + '" placeholder="' + (+settings().max_companies || 0) + '"></div><p class="cl-small">فارغ = الحد العام، و0 = بدون حد. عنده الآن: <b>' + (+a.companies_count || 0) + '</b></p>' +
+    ('max_users' in a ? '<div class="cl-kv"><span>حد الموظفين</span><input id="cl-e-users" type="number" min="0" dir="ltr" value="' + (a.max_users == null ? '' : +a.max_users) + '" placeholder="' + (settings().max_users == null ? 3 : +settings().max_users) + '"></div><p class="cl-small">عدد الموظفين عنده الآن: <b>' + (+a.users_count || 0) + '</b></p>' : '') : '');
   function limitPatch() {
     const e = document.getElementById('cl-e-max'); if (!e) return {};
-    return { max_companies: e.value === '' ? null : Math.max(0, Math.min(1000, Math.round(+e.value) || 0)) };
+    const n = (x) => (x.value === '' ? null : Math.max(0, Math.min(1000, Math.round(+x.value) || 0))), u = document.getElementById('cl-e-users');
+    return { max_companies: n(e), ...(u ? { max_users: n(u) } : {}) };
   }
 
   /* ---------------- تنبيه المدير بالتسجيل الجديد ---------------- */

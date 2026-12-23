@@ -437,7 +437,7 @@
     const I = ix(b.co); let ch = 0; if (b.ret) s = -s;
     b.lines.forEach((l) => {
       const n = (l.desc || '').trim(), q = +l.q || 0; if (l.a !== I.role.inv || !n || !q) return; let x = stock.find((k) => k.co === b.co && k.name.trim() === n);
-      if (!x) { x = { id: Date.now() + stock.length, co: b.co, name: n, qty: 0, min: 0, cost: 0, price: 0 }; stock.push(x); }
+      if (!x) { x = { id: Sync.id(), co: b.co, name: n, qty: 0, min: 0, cost: 0, price: 0 }; stock.push(x); }
       const old = +x.qty || 0, nw = old + s * q; if (s > 0) x.cost = old > 0 ? (old * (+x.cost || 0) + q * l.p) / nw : +l.p; else if (nw > 0) { const k = (old * (+x.cost || 0) - q * l.p) / nw; if (k > 0) x.cost = k; }
       x.cost = Math.round(x.cost * 1e4) / 1e4; x.qty = Math.round(nw * 1e6) / 1e6; ch = 1;
     });
@@ -700,7 +700,7 @@
     const o0 = onCompanyChange; onCompanyChange = function () { const r = o0(); fillPay(); return r; };
     const c0 = saveCompany; saveCompany = function () { const old = editCoId != null && companies[editCoId] ? companies[editCoId].nameAr : null, i = editCoId; const r = c0(); const nw = old && companies[i] ? companies[i].nameAr : null; if (nw && nw !== old && !companies.some((c) => c.nameAr === old)) renamed(old, nw); return r; };
   }
-  function renamed(a, b) { for (const k in KEYS) if (k !== 'set') D[k].forEach((x) => { if (x.co === a) x.co = b; }); D.set = D.set.filter((x) => x.co !== b || !D.set.some((y) => y.co === a)); const s = setOf(a); s.co = b; s.names = [...new Set([...(s.names || []), a])]; EXP.forEach((x) => { if (x.co === a) x.co = b; }); saveExp(); save(...Object.keys(KEYS)); if (cur === a) cur = b; }
+  function renamed(a, b) { for (const k in KEYS) if (k !== 'set') D[k].forEach((x) => { if (x.co === a) x.co = b; }); D.set = D.set.filter((x) => x.co !== b || !D.set.some((y) => y.co === a)); const s = setOf(a); s.co = b; s.names = [...new Set([...(s.names || []), a])]; EXP.forEach((x) => { if (x.co === a) x.co = b; }); saveExp(); let st = 0; stock.forEach((x) => { if (x.co === a) { x.co = b; st = 1; } }); if (st) saveStock(); save(...Object.keys(KEYS)); if (cur === a) cur = b; }
 
   /* بيانات نموذجية لوضع التجربة بدون تسجيل */
   function demo(c, day, put) {
@@ -712,7 +712,7 @@
   }
 
   window.Ledger = {
-    init, demo, data, restore, impSup, impAcc, vatIn, fillPay, expFields, expCats, locked, entries, balances, ix, KEYS,
+    init, demo, data, restore, fresh: () => { ixC = {}; }, impSup, impAcc, vatIn, fillPay, expFields, expCats, locked, entries, balances, ix, KEYS,
     lockedExp: (x) => locked(x.co ? bookOf(x.co) : (companies[0] || {}).nameAr, x.date),
     co: (v) => { cur = v; fr.acc = fr.cc = fr.sup = ''; jf.n = 60; const p = document.querySelector('.page.active'); if (p) nav(p.id.slice(5)); }, exCo: (v) => { cur = v; const e = $('ex-acc'); if (e) e.outerHTML = cashSel('ex-acc', ix(v).role.cash, ix(v)); },
     coaQ: (v) => { coaQ = v; rCoa(); const e = $('coa-q'); e.focus(); e.setSelectionRange(v.length, v.length); }, tg: (id) => { shut[id] = !shut[id]; rCoa(); }, fold: (n) => { shut = {}; if (n) ix(co()).all.forEach((a) => { shut[a.id] = true; }); rCoa(); }, coaX: () => { const c = co(), I = ix(c), S = roll(I, balances(c)); xlsx(T('دليل الحسابات', 'Chart of accounts') + ' - ' + c, [[T('الاسم', 'Name'), T('الكود', 'Code'), T('الحساب الأب', 'Parent code'), T('الصافي', 'Net')], ...I.all.map((a) => [nm(a), a.code, (I.by[a.p] || {}).code || '', S[a.id] ? R(drSide(I.type[a.id]) ? S[a.id].n : -S[a.id].n) : 0])]); },
