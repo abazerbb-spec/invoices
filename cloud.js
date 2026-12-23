@@ -141,7 +141,7 @@
 
   /* ---------------- وضع التجربة بدون تسجيل ---------------- */
   // أسماء البيانات النموذجية بالإنجليزية عند اختيار الواجهة الإنجليزية
-  const DEMO_EN = { 'مؤسسة النخبة للتجارة': 'Al Nukhba Trading', 'شارع الملك فهد، الرياض': 'Main Street, City Center', 'شكراً لتعاملكم معنا': 'Thank you for your business', 'شركة النيل للمقاولات': 'Nile Contracting Co.', 'مؤسسة الفجر': 'Al Fajr Est.', 'مكتب الريان للخدمات': 'Al Rayan Services', 'متجر الأمانة': 'Amana Store', 'شركة الواحة الحديثة': 'Modern Oasis Co.', 'الرياض': 'City Center', 'لابتوب Dell Latitude': 'Dell Latitude laptop', 'طابعة HP LaserJet': 'HP LaserJet printer', 'شاشة Samsung 27"': 'Samsung 27" monitor', 'راوتر TP-Link': 'TP-Link router', 'كاميرا مراقبة': 'Security camera', 'تركيب وبرمجة شبكة': 'Network installation', 'عقد صيانة شهري': 'Monthly maintenance', 'حبر طابعة': 'Printer ink', 'تحويل بنكي': 'Bank transfer', 'إيجار المحل': 'Shop rent', 'إعلانات سناب': 'Snapchat ads' };
+  const DEMO_EN = { 'شركة التوريدات الحديثة': 'Modern Supplies Co.', 'مؤسسة النخبة للتجارة': 'Al Nukhba Trading', 'شارع الملك فهد، الرياض': 'Main Street, City Center', 'شكراً لتعاملكم معنا': 'Thank you for your business', 'شركة النيل للمقاولات': 'Nile Contracting Co.', 'مؤسسة الفجر': 'Al Fajr Est.', 'مكتب الريان للخدمات': 'Al Rayan Services', 'متجر الأمانة': 'Amana Store', 'شركة الواحة الحديثة': 'Modern Oasis Co.', 'الرياض': 'City Center', 'لابتوب Dell Latitude': 'Dell Latitude laptop', 'طابعة HP LaserJet': 'HP LaserJet printer', 'شاشة Samsung 27"': 'Samsung 27" monitor', 'راوتر TP-Link': 'TP-Link router', 'كاميرا مراقبة': 'Security camera', 'تركيب وبرمجة شبكة': 'Network installation', 'عقد صيانة شهري': 'Monthly maintenance', 'حبر طابعة': 'Printer ink', 'تحويل بنكي': 'Bank transfer', 'إيجار المحل': 'Shop rent', 'إعلانات سناب': 'Snapchat ads' };
   function demoData() {
     demoDataAr();
     if (!I18N.en) return;
@@ -183,6 +183,7 @@
     const ex = [], cm = d0.getDate() - 1, EX0 = [['إيجار', 2500, 'إيجار المحل'], ['رواتب وأجور', 3000, ''], ['كهرباء وماء', 450, ''], ['مواصلات ووقود', 300, ''], ['تسويق وإعلان', 500, 'إعلانات سناب']], EX1 = [['إيجار', 1200, 'إيجار المحل'], ['كهرباء وماء', 350, '']];
     [[EX0, 0], [EX1, cm + 3], [EX1, cm + 34]].forEach(([L, o]) => L.forEach((e, i) => ex.push({ id: Date.now() - o * 1000 - i, date: day(Math.min(o + i, o ? o + i : cm)), cat: e[0], amt: e[1], note: e[2] })));
     lsSet('inv2_exp', JSON.stringify(ex));
+    if (window.Ledger) Ledger.demo(co.nameAr, day, lsSet);
   }
   function startDemo() {
     if (lsGet('cloud_uid') && lsGet('cloud_uid') !== 'demo' && dirty.size) return msg('cl-msg', 'عندك تعديلات لم تُرفع بعد. سجّل دخولك أولاً ليتم حفظها.');
@@ -639,7 +640,7 @@
   }
   function backup() {
     const P = (k, f) => { try { const r = (detail.rows || []).find((x) => x.key === k); return r ? JSON.parse(r.value) : f; } catch (e) { return f; } };
-    const data = { version: '4.0', date: new Date().toISOString(), companies: P('inv2_co', []), customers: P('inv2_cu', []), documents: P('inv2_doc', []), seq: P('inv2_seq', {}), sup: P('inv2_support', []), stock: P('inv2_stock', []), custom: P('inv2_custom', {}) };
+    const data = { version: '4.0', date: new Date().toISOString(), companies: P('inv2_co', []), customers: P('inv2_cu', []), documents: P('inv2_doc', []), seq: P('inv2_seq', {}), sup: P('inv2_support', []), stock: P('inv2_stock', []), custom: P('inv2_custom', {}), exp: P('inv2_exp', []), gl: Object.fromEntries(Object.entries(Ledger.KEYS).map(([k, v]) => [k, P(v, [])])) };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     a.download = 'نسخة-' + (detail.a.email || 'account') + '-' + new Date().toISOString().slice(0, 10) + '.json';
