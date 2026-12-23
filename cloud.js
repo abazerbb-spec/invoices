@@ -131,6 +131,7 @@
       '<button class="cl-btn" onclick="Cloud.setPass()">حفظ</button>';
     const extra = (tab === 'login' || tab === 'signup')
       ? '<button class="mz-demo" onclick="Cloud.demo()">' + ic('eye') + 'جرّب البرنامج الآن بدون تسجيل</button>' +
+        '<button class="mz-demo" onclick="Guide.open()">' + ic('book') + 'شوف كل إمكانيات البرنامج</button>' +
         '<div class="mz-move">' + ic('sync') + '<span>عندك بيانات قديمة في دفاتر أو Excel أو برنامج سابق؟ ننقلها لك وتبدأ من حيث توقفت.</span></div>' +
         '<div class="mz-trust"><span>' + ic('shield') + 'اتصال آمن</span><span>' + ic('cloud') + 'نسخ احتياطي تلقائي</span><span>' + ic('phone') + 'يعمل على الجوال</span></div>'
       : '';
@@ -141,7 +142,7 @@
 
   /* ---------------- وضع التجربة بدون تسجيل ---------------- */
   // أسماء البيانات النموذجية بالإنجليزية عند اختيار الواجهة الإنجليزية
-  const DEMO_EN = { 'شركة التوريدات الحديثة': 'Modern Supplies Co.', 'مؤسسة النخبة للتجارة': 'Al Nukhba Trading', 'شارع الملك فهد، الرياض': 'Main Street, City Center', 'شكراً لتعاملكم معنا': 'Thank you for your business', 'شركة النيل للمقاولات': 'Nile Contracting Co.', 'مؤسسة الفجر': 'Al Fajr Est.', 'مكتب الريان للخدمات': 'Al Rayan Services', 'متجر الأمانة': 'Amana Store', 'شركة الواحة الحديثة': 'Modern Oasis Co.', 'الرياض': 'City Center', 'لابتوب Dell Latitude': 'Dell Latitude laptop', 'طابعة HP LaserJet': 'HP LaserJet printer', 'شاشة Samsung 27"': 'Samsung 27" monitor', 'راوتر TP-Link': 'TP-Link router', 'كاميرا مراقبة': 'Security camera', 'تركيب وبرمجة شبكة': 'Network installation', 'عقد صيانة شهري': 'Monthly maintenance', 'حبر طابعة': 'Printer ink', 'تحويل بنكي': 'Bank transfer', 'إيجار المحل': 'Shop rent', 'إعلانات سناب': 'Snapchat ads' };
+  const DEMO_EN = { 'أثاث وتجهيز المعرض': 'Showroom furniture', 'شركة التوريدات الحديثة': 'Modern Supplies Co.', 'مؤسسة النخبة للتجارة': 'Al Nukhba Trading', 'شارع الملك فهد، الرياض': 'Main Street, City Center', 'شكراً لتعاملكم معنا': 'Thank you for your business', 'شركة النيل للمقاولات': 'Nile Contracting Co.', 'مؤسسة الفجر': 'Al Fajr Est.', 'مكتب الريان للخدمات': 'Al Rayan Services', 'متجر الأمانة': 'Amana Store', 'شركة الواحة الحديثة': 'Modern Oasis Co.', 'الرياض': 'City Center', 'لابتوب Dell Latitude': 'Dell Latitude laptop', 'طابعة HP LaserJet': 'HP LaserJet printer', 'شاشة Samsung 27"': 'Samsung 27" monitor', 'راوتر TP-Link': 'TP-Link router', 'كاميرا مراقبة': 'Security camera', 'تركيب وبرمجة شبكة': 'Network installation', 'عقد صيانة شهري': 'Monthly maintenance', 'حبر طابعة': 'Printer ink', 'تحويل بنكي': 'Bank transfer', 'إيجار المحل': 'Shop rent', 'إعلانات سناب': 'Snapchat ads' };
   function demoData() {
     demoDataAr();
     if (!I18N.en) return;

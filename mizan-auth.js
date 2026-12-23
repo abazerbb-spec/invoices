@@ -40,6 +40,7 @@
   const SLIDES = [
     { h: 'ابدأ <em>اليوم</em>', p: 'دفاترك وحساباتك كلها في مكان واحد، مرتّبة ودقيقة.' },
     { h: 'تحكّم <em>كامل</em> في كل أعمالك', p: 'فواتير، عروض أسعار، سندات، مخزون وتقارير بضغطة زر.' },
+    { h: 'محاسبة <em>كاملة</em> للشركات الكبيرة', p: 'شجرة حسابات، قيود تلقائية، موردون، بنوك، أصول، وقوائم مالية جاهزة لمحاسبك.' },
     { h: 'أرسل واستقبل وأدِر <em>من جوالك</em>', p: 'أرسل الفاتورة واتساب، وتابع الدفعات والتنبيهات لحظة بلحظة.' },
     { h: 'من <em>أي مكان</em> في العالم', p: 'بياناتك محفوظة في السحابة، وتعمل معك أينما كنت.' },
     { h: 'لا تبدأ من الصفر، <em>أكمل من حيث توقفت</em>', p: 'ننقل بياناتك من الدفاتر اليدوية وملفات Excel وبرنامجك السابق إلى منصتنا.' }
@@ -47,13 +48,14 @@
   const SLIDES_EN = [
     { h: 'Start <em>today</em>', p: 'All your books and accounts in one place, organized and accurate.' },
     { h: '<em>Full control</em> of your business', p: 'Invoices, quotations, receipts, inventory and reports at the press of a button.' },
+    { h: '<em>Full accounting</em> for larger companies', p: 'Chart of accounts, automatic entries, suppliers, banks, assets and financial statements ready for your accountant.' },
     { h: 'Send, receive and manage <em>from your phone</em>', p: 'Send invoices on WhatsApp and follow payments and alerts moment by moment.' },
     { h: 'From <em>anywhere</em> in the world', p: 'Your data is safe in the cloud and works with you wherever you are.' },
     { h: 'Don\'t start from zero, <em>continue where you left off</em>', p: 'We move your data from paper ledgers, Excel files and your previous program.' }
   ];
   const L10N = window.I18N || { en: false, tr: (x) => x, onChange: () => {} };
   const slide = (i) => (L10N.en ? SLIDES_EN : SLIDES)[i];
-  const MODULES = ['الفواتير الضريبية', 'عروض الأسعار', 'سندات القبض', 'كشوف الحساب', 'المخزون', 'العملاء', 'العقود', 'التوصيل', 'التقارير', 'النسخ الاحتياطي', 'المساعد الذكي'];
+  const MODULES = ['الفواتير الضريبية', 'عروض الأسعار', 'سندات القبض', 'كشوف الحساب', 'شجرة الحسابات', 'القيود اليومية', 'الموردون والمشتريات', 'البنوك والصناديق', 'الأصول الثابتة', 'القوائم المالية', 'التسوية البنكية', 'المخزون', 'العملاء', 'العقود', 'التوصيل', 'التقارير', 'النسخ الاحتياطي', 'المساعد الذكي'];
   const DUR = 5200;
 
   const row = (a, b, d) => '<div class="mz-row" style="animation-delay:' + d + 's"><span>' + a + '</span><b>' + b + '</b></div>';
@@ -72,15 +74,19 @@
       row('لابتوب Dell × 2', '9,800', .3) + row('طابعة HP × 1', '1,450', .55) + row('ضمان سنة', '600', .8) + row('الضريبة 15%', '1,777', 1.05) +
       '<div class="mz-tot"><span>الإجمالي</span><span data-to="13627">0</span></div>' +
       '<div class="mz-inv-f"><small>صادرة من جوالك في ثوانٍ</small><i class="mz-qr"></i></div><div class="mz-stamp">مدفوعة</div></div>',
-    // 3 جوال
+    // 3 المحاسبة: الفاتورة تتحول إلى قيد ثم قوائم مالية
+    '<div class="mz-inv" style="transform:none"><div class="mz-inv-h"><div><b>القيود اليومية</b><small>من فاتورة واحدة</small></div>' + ic('book') + '</div>' +
+      row('العملاء', '11,500', .3) + row('المبيعات', '10,000-', .6) + row('الضريبة 15%', '1,500-', .9) +
+      '<div class="mz-tot"><span>كل قيد متوازن</span>' + ic('check') + '</div>' + row('قائمة الدخل', '✓', 1.3) + row('الميزانية العمومية', '✓', 1.6) + row('الإهلاك التلقائي', '✓', 1.9) + '</div>',
+    // 4 جوال
     '<div class="mz-ring"></div><div class="mz-ring" style="animation-delay:.9s"></div><div class="mz-ring" style="animation-delay:1.8s"></div>' +
       '<div class="mz-orb" style="--x:-210px;--y:-110px">' + ic('send') + '</div><div class="mz-orb" style="--x:210px;--y:-70px;animation-delay:1.1s">' + ic('coin') + '</div><div class="mz-orb" style="--x:-170px;--y:140px;animation-delay:2.2s">' + ic('box') + '</div>' +
       '<div class="mz-phone"><div class="mz-scr"><i class="mz-notch"></i><div class="mz-bal"><small>الرصيد المتاح</small><b data-to="92480">0</b></div>' +
       notif('coin', 'g', 'تم استلام دفعة', '5,000 من شركة النيل', .5) + notif('send', 'b', 'أُرسلت الفاتورة', 'عبر واتساب للعميل', 1.2) +
       notif('box', 'o', 'تنبيه مخزون', 'طابعة HP: متبقٍ 3', 1.9) + notif('check', 'g', 'عرض سعر مقبول', '15,000 — مؤسسة الفجر', 2.6) + '</div></div>',
-    // 4 العالم
+    // 5 العالم
     '<div class="mz-map"><svg viewBox="0 0 600 251" id="mz-map"></svg></div>',
-    // 5 نقل البيانات
+    // 6 نقل البيانات
     '<div class="mz-mig"><div class="mz-dst">' + LOGO + '<b class="mz-bn">' + BR.ar + '</b><div class="mz-prog"><i></i></div><small>جاري نقل بياناتك القديمة…</small>' +
       '<div class="mz-ok">' + ic('check') + '1,284 فاتورة · 312 عميل · 540 صنف</div></div><div class="mz-pipe"></div><div class="mz-src">' +
       [['book', 'دفاتر يدوية'], ['sheet', 'ملفات Excel'], ['db', 'برنامجك السابق'], ['camera', 'فواتير مصوّرة']].map((s, i) => '<div style="animation-delay:' + (i * .22) + 's">' + ic(s[0]) + s[1] + '</div>').join('') + '</div></div>'

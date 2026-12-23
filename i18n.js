@@ -8,6 +8,18 @@
 (function () {
   'use strict';
   const D0 = {
+"شجرة الحسابات": "Chart of accounts",
+"شوف كل إمكانيات البرنامج": "See everything the program can do",
+"الإهلاك التلقائي": "Automatic depreciation",
+"التسوية البنكية": "Bank reconciliation",
+"من فاتورة واحدة": "From a single invoice",
+"قائمة الدخل": "Income statement",
+"الميزانية العمومية": "Balance sheet",
+"كل قيد متوازن": "Every entry balances",
+"الأصول الثابتة": "Fixed assets",
+"التسوية والإقفال": "Reconcile & close",
+"سجل أصولك، وإهلاكها الشهري يتحسب ويتسجل تلقائياً.": "Your asset register. Monthly depreciation is calculated and posted automatically.",
+"مطابقة البنك، القيود المتكررة، جرد المخزون، وإقفال السنة المالية.": "Bank reconciliation, recurring entries, stock count and year-end closing.",
 "المحاسبة": "Accounting",
 "دليل الحسابات": "Chart of accounts",
 "القيود اليومية": "Journal entries",
@@ -591,7 +603,7 @@
 "البند": "Item",
 "التعديلات": "Adjustments",
 "المبيعات الخاضعة للنسبة الأساسية": "Sales at the standard rate",
-"يشمل الفواتير الضريبية المعتمدة وإشعارات الدائن فقط، وتُستبعد المسودات. ضريبة المشتريات من فواتير الشراء المسجلة في «الموردون والمشتريات».": "Includes approved tax invoices and credit notes only; drafts are excluded. Purchase tax comes from the bills recorded in Suppliers & purchases.",
+"يشمل الفواتير الضريبية المعتمدة وإشعارات الدائن فقط، وتُستبعد المسودات. ضريبة المشتريات من فواتير الشراء المسجلة في «الموردون والمشتريات» والمصروفات الشاملة للضريبة.": "Includes approved tax invoices and credit notes only; drafts are excluded. Purchase tax comes from bills recorded in Suppliers & purchases and from expenses marked as including tax.",
 "المبيعات الشهرية (آخر 12 شهراً، قبل الضريبة)": "Monthly sales (last 12 months, before tax)",
 "أعلى العملاء": "Top customers",
 "لا توجد فواتير في الفترة": "No invoices in this period",
