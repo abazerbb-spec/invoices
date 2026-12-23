@@ -24,7 +24,7 @@ alter table public.profiles add column if not exists phone_norm   text;
 alter table public.profiles add column if not exists device_id    text;
 alter table public.profiles add column if not exists device_fp    text;
 alter table public.profiles add column if not exists lock_reason  text;
--- الدولة (تحدد العملة ونسبة الضريبة وشكل الفاتورة): SA AE BH OM QA KW EG SD
+-- الدولة (تحدد العملة ونسبة الضريبة وشكل الفاتورة). الصيغة مشروحة عند clean_country
 alter table public.profiles add column if not exists country      text not null default 'SA';
 -- رقم الجوال لا يتكرر بين الحسابات
 create unique index if not exists profiles_phone_norm_uq on public.profiles (phone_norm) where phone_norm is not null;
@@ -57,18 +57,69 @@ language sql stable security definer set search_path = public as $$
                    from public.profiles where id = uid), false);
 $$;
 
+-- العروض والترحيب والاشتراك (v42)
+alter table public.profiles add column if not exists offer_ends_at     timestamptz;             -- نهاية عرض هذا العميل
+alter table public.profiles add column if not exists offer_extensions  int not null default 0;  -- كم مرة مُدّد له العرض
+alter table public.profiles add column if not exists offer_extended_at timestamptz;             -- آخر تمديد
+alter table public.profiles add column if not exists welcomed_at       timestamptz;             -- متى أُرسل له الترحيب
+alter table public.profiles add column if not exists subscribed_at     timestamptz;             -- آخر اشتراك مدفوع (فارغ = لم يشترك)
+alter table public.profiles add column if not exists plan              text;
+alter table public.profiles add column if not exists plan_price        numeric;
+alter table public.profiles add column if not exists last_msg_kind     text;
+alter table public.profiles add column if not exists last_msg_at       timestamptz;
+alter table public.profiles add column if not exists max_companies     int check (max_companies >= 0);  -- حد خاص بهذا العميل (فارغ = الحد العام، 0 = بدون حد)
+
+-- الأسعار وإعدادات العرض: صف واحد يعدّله المدير من لوحة المدير
+create table if not exists public.app_settings (
+  id   int primary key default 1 check (id = 1),
+  data jsonb not null
+);
+-- p6/p12 سعر العرض، r6/r12 السعر الأساسي بعد انتهاء العرض
+insert into public.app_settings (id, data) values
+  (1, '{"on":true,"days":30,"extend_days":15,"extensions":1,"p6":300,"r6":700,"p12":400,"r12":1000,"max_companies":3}')
+on conflict (id) do nothing;
+update public.app_settings set data = data || '{"max_companies":3}' where not data ? 'max_companies';
+alter table public.app_settings enable row level security;
+drop policy if exists "settings read"  on public.app_settings;
+drop policy if exists "settings admin" on public.app_settings;
+create policy "settings read"  on public.app_settings for select to authenticated using (true);
+create policy "settings admin" on public.app_settings for update to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, update on public.app_settings to authenticated;
+
 -- حالة الحساب الحالي (الوقت من الخادم، لا يمكن التلاعب به من جهاز المستخدم)
 create or replace function public.my_status() returns json
 language plpgsql security definer set search_path = public as $$
-declare p public.profiles;
+declare p public.profiles; s jsonb;
 begin
   update public.profiles set last_seen = now() where id = auth.uid() returning * into p;
   if p.id is null then return json_build_object('ok', false); end if;
+  select data into s from public.app_settings where id = 1;
+  -- انتهى عرض عميل لم يشترك: يُمدَّد له فعلياً ويُسجَّل التمديد، بعدد المرات المحدد في الإعدادات فقط. بعدها يسري السعر الأساسي
+  if not p.is_admin and p.subscribed_at is null and coalesce((s->>'on')::boolean, false)
+     and p.offer_ends_at <= now() and p.offer_extensions < coalesce((s->>'extensions')::int, 0) then
+    update public.profiles
+       set offer_ends_at = now() + make_interval(days => coalesce((s->>'extend_days')::int, 15)),
+           offer_extensions = offer_extensions + 1, offer_extended_at = now()
+     where id = p.id returning * into p;
+  end if;
   return json_build_object(
     'ok', true, 'email', p.email, 'full_name', p.full_name,
     'expires_at', p.expires_at, 'is_admin', p.is_admin, 'disabled', p.disabled,
-    'active', public.is_active(p.id), 'lock_reason', p.lock_reason, 'country', p.country, 'now', now());
+    'active', public.is_active(p.id), 'lock_reason', p.lock_reason, 'country', p.country, 'now', now(),
+    'offer_ends_at', p.offer_ends_at, 'offer_extensions', p.offer_extensions, 'offer_extended_at', p.offer_extended_at,
+    'subscribed_at', p.subscribed_at, 'settings', s,
+    'max_companies', coalesce(p.max_companies, (s->>'max_companies')::int, 0));
 end $$;
+
+-- الدولة: رمز دولة جاهزة، أو JO|JOD|16 (دولة|عملة|ضريبة)، أو X|USD|0|الاسم|المفتاح للإدخال اليدوي
+create or replace function public.clean_country(t text) returns text
+language sql immutable as $$
+  select case
+    when t in ('SA','AE','BH','OM','QA','KW','EG','SD') then t
+    when t ~ '^[A-Z]{2}[|][A-Z]{3}[|][0-9]{1,2}([.][0-9]{1,2})?$' then t
+    when t ~ '^X[|][A-Z]{3}[|][0-9]{1,2}([.][0-9]{1,2})?[|][^|<>&"''`\\]{2,40}[|][0-9]{1,4}$' then t
+    else 'SA' end;
+$$;
 
 -- 4) إنشاء ملف الحساب تلقائياً عند التسجيل
 create or replace function public.handle_new_user() returns trigger
@@ -83,7 +134,7 @@ begin
   if exists (select 1 from public.profiles where phone_norm = ph) then raise exception 'PHONE_TAKEN'; end if;
   -- نفس الجهاز سجّل حساباً من قبل: يُنشأ الحساب بدون فترة تجريبية
   reused := dev is not null and exists (select 1 from public.profiles where device_id = dev and not is_admin);
-  insert into public.profiles (id, email, full_name, phone, company, phone_norm, device_id, device_fp, expires_at, lock_reason, country)
+  insert into public.profiles (id, email, full_name, phone, company, phone_norm, device_id, device_fp, expires_at, lock_reason, country, offer_ends_at)
   values (new.id, new.email,
           new.raw_user_meta_data->>'full_name',
           new.raw_user_meta_data->>'phone',
@@ -91,8 +142,8 @@ begin
           ph, dev, fp,
           case when reused then now() else now() + interval '15 days' end,
           case when reused then 'device' end,
-          case when new.raw_user_meta_data->>'country' in ('SA','AE','BH','OM','QA','KW','EG','SD')
-               then new.raw_user_meta_data->>'country' else 'SA' end)
+          public.clean_country(new.raw_user_meta_data->>'country'),
+          now() + make_interval(days => coalesce((select (data->>'days')::int from public.app_settings where id = 1), 30)))
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -139,7 +190,9 @@ create or replace function public.admin_accounts() returns table (
   created_at timestamptz, expires_at timestamptz, last_seen timestamptz,
   is_admin boolean, disabled boolean, admin_notes text,
   docs_count int, invoices_count int, invoices_total numeric, companies_count int, customers_count int,
-  data_updated timestamptz, lock_reason text, same_device int, country text)
+  data_updated timestamptz, lock_reason text, same_device int, country text,
+  offer_ends_at timestamptz, offer_extensions int, offer_extended_at timestamptz, welcomed_at timestamptz,
+  subscribed_at timestamptz, plan text, plan_price numeric, last_msg_kind text, last_msg_at timestamptz, max_companies int)
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'not admin'; end if;
@@ -153,7 +206,9 @@ begin
          p.lock_reason,
          (select count(*)::int from public.profiles o where o.id <> p.id and not o.is_admin and not p.is_admin
             and ((p.device_id is not null and o.device_id = p.device_id) or (p.device_fp is not null and o.device_fp = p.device_fp))),
-         p.country
+         p.country,
+         p.offer_ends_at, p.offer_extensions, p.offer_extended_at, p.welcomed_at,
+         p.subscribed_at, p.plan, p.plan_price, p.last_msg_kind, p.last_msg_at, p.max_companies
   from public.profiles p
   left join lateral (
     select count(*)::int as n,

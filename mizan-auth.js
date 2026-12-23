@@ -44,6 +44,15 @@
     { h: 'من <em>أي مكان</em> في العالم', p: 'بياناتك محفوظة في السحابة، وتعمل معك أينما كنت.' },
     { h: 'لا تبدأ من الصفر، <em>أكمل من حيث توقفت</em>', p: 'ننقل بياناتك من الدفاتر اليدوية وملفات Excel وبرنامجك السابق إلى منصتنا.' }
   ];
+  const SLIDES_EN = [
+    { h: 'Start <em>today</em>', p: 'All your books and accounts in one place, organized and accurate.' },
+    { h: '<em>Full control</em> of your business', p: 'Invoices, quotations, receipts, inventory and reports at the press of a button.' },
+    { h: 'Send, receive and manage <em>from your phone</em>', p: 'Send invoices on WhatsApp and follow payments and alerts moment by moment.' },
+    { h: 'From <em>anywhere</em> in the world', p: 'Your data is safe in the cloud and works with you wherever you are.' },
+    { h: 'Don\'t start from zero, <em>continue where you left off</em>', p: 'We move your data from paper ledgers, Excel files and your previous program.' }
+  ];
+  const L10N = window.I18N || { en: false, tr: (x) => x, onChange: () => {} };
+  const slide = (i) => (L10N.en ? SLIDES_EN : SLIDES)[i];
   const MODULES = ['الفواتير الضريبية', 'عروض الأسعار', 'سندات القبض', 'كشوف الحساب', 'المخزون', 'العملاء', 'العقود', 'التوصيل', 'التقارير', 'النسخ الاحتياطي', 'المساعد الذكي'];
   const DUR = 5200;
 
@@ -238,6 +247,14 @@
 .mz-inst-tip{font-size:13px;color:#334;background:#fff;border:1px solid #d5e2de;border-radius:12px;padding:10px;line-height:1.8;text-align:center}
 .mz-move{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#ecfdf5,#e6f4ef);border:1px solid #c7eadb;border-radius:13px;padding:11px 13px;font-size:13px;color:#065f46;font-weight:700;line-height:1.6}
 .mz-move .mz-i{width:22px;height:22px;color:#0f766e}
+/* English */
+.cl-lang{align-self:flex-end;font-family:inherit;font-size:13.5px;font-weight:700;color:#065f46;background:#fff;border:1.5px solid #c7eadb;border-radius:30px;padding:7px 16px;cursor:pointer}
+.mz-card .cl-lang{position:absolute;top:4px;inset-inline-end:0}
+.mz-card [hidden]{display:none}
+[dir=ltr] .mz-card{text-align:left}
+[dir=ltr] .mz-card input,[dir=ltr] .mz-card .cl-sel,[dir=ltr] .mz-card input[type=email]{direction:ltr;text-align:left;padding:13px 14px 13px 44px}
+[dir=ltr] .mz-card .cl-sel,[dir=ltr] .mz-card .cl-cty-x input{padding-left:14px}
+[dir=ltr] .mz-f>.mz-i{right:auto;left:14px}[dir=ltr] .mz-eye{left:auto;right:8px}
 /* intro */
 .mz-intro{position:fixed;inset:0;z-index:5;background:radial-gradient(circle at 50% 45%,#0b5d49,#03201a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;animation:mzIntroOut .8s 2.5s cubic-bezier(.7,0,.3,1) forwards}
 .mz-intro .mz-logo{width:120px;height:120px;filter:drop-shadow(0 20px 40px rgba(0,0,0,.45));animation:mzPop .8s cubic-bezier(.3,1.5,.5,1) both}
@@ -288,12 +305,12 @@
     pin: '<path d="M16 38s-9-11-9-19a9 9 0 0 1 18 0c0 8-9 19-9 19z"/><circle cx="16" cy="19" r="3"/>'
   };
   const CITIES = [
-    ['الرياض', 46.7, 24.7, 'kingdom'], ['دبي', 55.3, 25.2, 'burj'], ['الخرطوم', 32.5, 15.6, 'egg'], ['القاهرة', 31.2, 30, 'giza'],
-    ['الكويت', 48, 29.4, 'kuwait'], ['لندن', -0.1, 51.5, 'bigben'], ['نيويورك', -74, 40.7, 'liberty'], ['إسطنبول', 29, 41, 'mosque'],
-    ['كوالالمبور', 101.7, 3.1, 'petronas'], ['باريس', 2.35, 48.9, 'eiffel'], ['سيدني', 151.2, -33.9, 'opera'], ['طوكيو', 139.7, 35.7, 'tokyo'],
-    ['جدة', 39.2, 21.5, 'pin'], ['الدوحة', 51.5, 25.3, 'pin'], ['مسقط', 58.4, 23.6, 'pin'], ['عمّان', 35.9, 31.9, 'pin'], ['الدار البيضاء', -7.6, 33.6, 'pin'],
-    ['لاغوس', 3.4, 6.5, 'pin'], ['نيروبي', 36.8, -1.3, 'pin'], ['جوهانسبرغ', 28, -26.2, 'pin'], ['مومباي', 72.9, 19.1, 'pin'], ['بكين', 116.4, 39.9, 'pin'],
-    ['موسكو', 37.6, 55.8, 'pin'], ['برلين', 13.4, 52.5, 'pin'], ['تورونتو', -79.4, 43.7, 'pin'], ['ساو باولو', -46.6, -23.5, 'pin'], ['لوس أنجلوس', -118.2, 34, 'pin']
+    ['الرياض|Riyadh', 46.7, 24.7, 'kingdom'], ['دبي|Dubai', 55.3, 25.2, 'burj'], ['الخرطوم|Khartoum', 32.5, 15.6, 'egg'], ['القاهرة|Cairo', 31.2, 30, 'giza'],
+    ['الكويت|Kuwait', 48, 29.4, 'kuwait'], ['لندن|London', -0.1, 51.5, 'bigben'], ['نيويورك|New York', -74, 40.7, 'liberty'], ['إسطنبول|Istanbul', 29, 41, 'mosque'],
+    ['كوالالمبور|Kuala Lumpur', 101.7, 3.1, 'petronas'], ['باريس|Paris', 2.35, 48.9, 'eiffel'], ['سيدني|Sydney', 151.2, -33.9, 'opera'], ['طوكيو|Tokyo', 139.7, 35.7, 'tokyo'],
+    ['جدة|Jeddah', 39.2, 21.5, 'pin'], ['الدوحة|Doha', 51.5, 25.3, 'pin'], ['مسقط|Muscat', 58.4, 23.6, 'pin'], ['عمّان|Amman', 35.9, 31.9, 'pin'], ['الدار البيضاء|Casablanca', -7.6, 33.6, 'pin'],
+    ['لاغوس|Lagos', 3.4, 6.5, 'pin'], ['نيروبي|Nairobi', 36.8, -1.3, 'pin'], ['جوهانسبرغ|Johannesburg', 28, -26.2, 'pin'], ['مومباي|Mumbai', 72.9, 19.1, 'pin'], ['بكين|Beijing', 116.4, 39.9, 'pin'],
+    ['موسكو|Moscow', 37.6, 55.8, 'pin'], ['برلين|Berlin', 13.4, 52.5, 'pin'], ['تورونتو|Toronto', -79.4, 43.7, 'pin'], ['ساو باولو|São Paulo', -46.6, -23.5, 'pin'], ['لوس أنجلوس|Los Angeles', -118.2, 34, 'pin']
   ];
   const MSGS = ['فاتورة مُرسلة', 'دفعة مستلمة', 'عرض سعر', 'سند قبض', 'تقرير يومي', 'طلب توريد'];
   const NS = 'http://www.w3.org/2000/svg';
@@ -347,7 +364,7 @@
       if (k < 1) return requestAnimationFrame(step);
       pk.remove();
       const r = mk('circle', { cx: x2, cy: y2, r: 3, class: 'mz-hub-r', style: 'animation-iteration-count:1;stroke-width:2' }, svg._lines);
-      callout(svg, b, MSGS[Math.random() * MSGS.length | 0]);
+      callout(svg, [b[0].split('|')[L10N.en ? 1 : 0], b[1], b[2], b[3]], L10N.tr(MSGS[Math.random() * MSGS.length | 0]));
       path.style.transition = 'opacity 1.2s'; path.style.opacity = 0;
       setTimeout(() => { path.remove(); r.remove(); }, 1300);
     })(t0);
@@ -386,6 +403,7 @@
   }
 
   let timer = 0, cur = -1, root = null;
+  L10N.onChange(() => { if (root && cur >= 0) setTimeout(() => go(cur, true)); });
 
   function injectCss() {
     if (document.getElementById('mz-css')) return;
@@ -418,7 +436,7 @@
     const d = manual ? DUR + 2500 : DUR;
     dots.forEach((b, j) => { b.classList.remove('on'); b.classList.toggle('done', j < i); b.style.setProperty('--d', d + 'ms'); if (j === i) { void b.offsetWidth; b.classList.add('on'); } });
     cap.classList.add('out');
-    setTimeout(() => { cap.querySelector('h1').innerHTML = SLIDES[i].h; cap.querySelector('p').textContent = SLIDES[i].p; cap.classList.remove('out'); }, 380);
+    setTimeout(() => { cap.querySelector('h1').innerHTML = slide(i).h; cap.querySelector('p').textContent = slide(i).p; cap.classList.remove('out'); }, 380);
     clearTimeout(timer);
     timer = setTimeout(() => go((cur + 1) % SCENES.length), d);
   }
@@ -461,7 +479,7 @@
     if (!el) { el = document.createElement('div'); el.id = 'cl-screen'; document.body.appendChild(el); }
     if (!el.classList.contains('mz') || !el.querySelector('#mz-card')) { el.className = 'mz'; build(el); }
     el.style.display = 'block';
-    document.title = BR.ar + ' — ' + BR.tag;
+    document.title = L10N.tr(BR.ar) + ' — ' + L10N.tr(BR.tag);
     const card = el.querySelector('#mz-card');
     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
     card.innerHTML = cardHtml;

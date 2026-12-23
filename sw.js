@@ -1,8 +1,8 @@
 /* ميزان — Service Worker
    الملفات تُجلب من الشبكة أولاً (حتى تصل التحديثات فوراً)، والنسخة المحفوظة تُستخدم فقط عند انقطاع الإنترنت.
    طلبات Supabase والخطوط الخارجية لا تُخزَّن. */
-const CACHE = 'mizan-v39';
-const CORE = ['./', './index.html', './cloud.js', './config.js', './mizan-auth.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'mizan-v43';
+const CORE = ['./', './index.html', './countries.js', './offers.js', './guide.js', './cloud.js', './config.js', './i18n.js', './mizan-auth.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -21,4 +21,9 @@ self.addEventListener('fetch', (e) => {
       return res;
     }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
   );
+});
+// الضغط على تنبيه "عميل جديد" يفتح البرنامج
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((w) => (w.length ? w[0].focus() : self.clients.openWindow('./'))));
 });
