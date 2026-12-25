@@ -27,18 +27,18 @@
   }
   function curName(en) { try { return new Intl.DisplayNames([en ? 'en' : 'ar'], { type: 'currency' }).of(CUR_EN); } catch (e) { return en ? CUR_EN : CUR; } }
   function qrText(d, en) {
-    const c = d.claim, s = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 70), k = kindOf(c);
-    return (en ? [k[2] + ' ' + d.num, 'From: ' + s(d.coNameEn || d.coName), 'To: ' + s(d.custName), 'Quotation: ' + c.qnum, 'Amount due: ' + fmtNum(c.due) + ' ' + CUR_EN, 'Date: ' + dmy(d.date)]
-      : [k[0] + ' ' + d.num, 'من: ' + s(d.coName), 'إلى: ' + s(d.custName), 'عرض السعر: ' + c.qnum, 'المبلغ المستحق: ' + fmtNum(c.due) + ' ' + CUR, 'التاريخ: ' + dmy(d.date)]).join('\n');
+    const c = d.claim, s = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 70), k = kindOf(c), co = Stamp.coRows(d, en).map((r) => r[0] + ': ' + s(r[1]));
+    return (en ? [k[2] + ' ' + d.num, 'From: ' + s(d.coNameEn || d.coName), ...co, 'To: ' + s(d.custName), 'Quotation: ' + c.qnum, 'Amount due: ' + fmtNum(c.due) + ' ' + CUR_EN, 'Date: ' + dmy(d.date)]
+      : [k[0] + ' ' + d.num, 'من: ' + s(d.coName), ...co, 'إلى: ' + s(d.custName), 'عرض السعر: ' + c.qnum, 'المبلغ المستحق: ' + fmtNum(c.due) + ' ' + CUR, 'التاريخ: ' + dmy(d.date)]).join('\n');
   }
   function html(d, L) {
     const en = L === 'en', c = d.claim, k = kindOf(c), cu = custom[d.coName] || {}, h = cu.hide || {}, p = TPL_PALETTES.find((x) => x.id === (d.palette || 1)) || TPL_PALETTES[0];
     const C1 = cu.c1 || p.c1, C2 = cu.c1 ? cu.c2 || cu.c1 : p.c2, cur = en ? CUR_EN : CUR, rest = r2(c.total - c.paid - c.due), t = (a, e) => (en ? e : a), nm = t(d.coName, d.coNameEn || d.coName);
-    const part = t(k[1], k[3][0].toUpperCase() + k[3].slice(1)), P = (v) => ' <bdi dir="ltr">(' + pct(v, c.total) + '%)</bdi>', qr = Stamp.img(qrText(d, en), 126);
+    const part = t(k[1], k[3][0].toUpperCase() + k[3].slice(1)), P = (v) => ' <bdi dir="ltr">(' + pct(v, c.total) + '%)</bdi>', qr = Stamp.img(qrText(d, en), Stamp.SIZE);
     const row = (a, v, b) => '<tr' + (b ? ' style="font-weight:800;color:' + C1 + '"' : '') + '><td style="padding:10px 14px;border:1px solid #d9dee5">' + a + '</td><td style="padding:10px 14px;border:1px solid #d9dee5;text-align:center;white-space:nowrap">' + N(v) + ' ' + E(cur) + '</td></tr>';
     const meta = (a, v) => '<div><span style="color:#6b7280">' + a + ':</span> <b><bdi>' + E(v) + '</bdi></b></div>';
     const reg = [!h.cr && d.coCr && t('السجل التجاري: ', 'CR: ') + E(d.coCr), d.coVat && t('الرقم الضريبي: ', 'VAT No.: ') + E(d.coVat)].filter(Boolean).join(' &nbsp;|&nbsp; ');
-    const foot = [!h.addr && d.coAddr, !h.phone && d.coPhone && '<bdi dir="ltr">' + E(d.coPhone) + '</bdi>', !h.email && d.coEmail && '<bdi dir="ltr">' + E(d.coEmail) + '</bdi>'].filter(Boolean).map((x, i) => (i === 0 && x === d.coAddr ? E(x) : x)).join(' &nbsp;•&nbsp; ');
+    const foot = Stamp.line(Stamp.coRows(d, en).filter((x) => x[1] !== d.coCr && x[1] !== d.coVat));
     return '<div data-full="1" style="background:#fff;overflow-x:auto;overflow-y:hidden"><div dir="' + t('rtl', 'ltr') + '" style="width:794px;min-height:1078px;margin:0 auto;box-sizing:border-box;padding:44px 56px 26px;background:#fff;color:#1f2937;font:15px/1.9 \'Segoe UI\',Tahoma,Arial,sans-serif;display:flex;flex-direction:column">' +
       '<div style="display:flex;align-items:center;gap:18px;padding-bottom:16px;border-bottom:3px solid ' + C1 + '">' + (d.coLogoData ? '<img src="' + d.coLogoData + '" alt="" style="width:92px;height:76px;object-fit:contain;flex:none">' : '') +
       '<div style="flex:1;min-width:0"><div style="font-size:21px;line-height:1.5;font-weight:800;color:' + C1 + '">' + E(nm) + '</div>' + (!en && d.coNameEn ? '<div dir="ltr" style="text-align:right;font-size:12.5px;line-height:1.6;color:#6b7280">' + E(d.coNameEn) + '</div>' : '') + (reg ? '<div style="font-size:12px;color:#6b7280">' + reg + '</div>' : '') + '</div>' +
