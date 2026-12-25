@@ -300,7 +300,7 @@
       const q = key('inv2_doc', String(idOf(a))), hot = () => pend.has(q) || (fly && fly.some((o) => key(o.k, o.id) === q)); if (!hot()) return f.apply(this, a);
       return push().then(() => (hot() && (team || role !== 'owner') ? alert(T('رقم المستند لسه ما اتأكد لأن النت مقطوع. جرّب بعد ما يرجع الاتصال.', 'The document number is not confirmed yet because you are offline. Try again once connected.')) : f.apply(this, a)));
     };
-    printDoc = wait(printDoc, () => viewDocId); waSend = wait(waSend, (a) => a[0]);
+    printDoc = wait(printDoc, () => viewDocId); waSend = wait(waSend, (a) => a[0]); Mail.open = wait(Mail.open, (a) => a[0]);
     askConf(); if (pend.size) soon(500);
   }
   /* global nav:writable, printDoc:writable, waSend:writable, viewDocId, viewDoc, fmtNum, seqGet */
