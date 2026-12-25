@@ -14,7 +14,7 @@
   const roleName = (r) => (ROLES[r] ? T(ROLES[r][0], ROLES[r][1]) : T('مالك الحساب', 'Account owner'));
   const role = () => (X.status() || {}).role || 'owner';
   const BLOCK = {
-    sales: ['reports', 'profit', 'support', 'custom', 'companies', 'backup', 'import', 'coa', 'journal', 'suppliers', 'banks', 'finance', 'assets', 'closing', 'settings', 'team'],
+    sales: ['claims', 'reports', 'profit', 'support', 'custom', 'companies', 'backup', 'import', 'coa', 'journal', 'suppliers', 'banks', 'finance', 'assets', 'closing', 'settings', 'team'],
     accountant: ['custom', 'companies', 'backup', 'import', 'settings', 'team'], manager: ['settings'], owner: []
   };
   const ERR = (e) => {
@@ -128,7 +128,7 @@
     BLOCK[r].forEach((p) => hide.push('.sidebar-item[onclick*="\'' + p + '\'"]', '.qa [onclick*="\'' + p + '\'"]', '.btn[onclick*="nav(\'' + p + '\'"]', '.mz-btn[onclick*="\'' + p + '\'"]', '.mz-k[onclick*="\'' + p + '\'"]:not([onclick*="reports"])'));
     if (r !== 'owner') hide.push('[onclick^="delCompany("]');
     if (r === 'accountant' || r === 'sales') hide.push('[onclick^="delDoc("]', '#bk-warn', '.mz-start', '.btn[onclick^="exportBackup("]', '.btn[onclick^="delSup("]');
-    if (r === 'sales') hide.push('[onclick^="openCredit("]', '.fg:has(>#f-pay-acc)', '#page-inventory [onclick^="stkAdj("]', '#page-inventory [onclick^="stkDel("]', '#page-inventory .card:has(#sk-cost)', '#page-inventory table :is(th,td):nth-child(4)', '#page-inventory table :is(th,td):nth-child(n+6)', '#sk-sum .stat:nth-child(2)');
+    if (r === 'sales') hide.push('[onclick^="Claims.form("]', '[onclick^="openCredit("]', '.fg:has(>#f-pay-acc)', '#page-inventory [onclick^="stkAdj("]', '#page-inventory [onclick^="stkDel("]', '#page-inventory .card:has(#sk-cost)', '#page-inventory table :is(th,td):nth-child(4)', '#page-inventory table :is(th,td):nth-child(n+6)', '#sk-sum .stat:nth-child(2)');
     css.textContent += hide.join(',') + (hide.length ? '{display:none!important}' : ''); document.head.appendChild(css);
     const at = [...document.querySelectorAll('.sidebar-item')].find((x) => /nav\('prefs'\)/.test(x.getAttribute('onclick') || ''));
     if (at && (r === 'owner' || r === 'manager')) at.insertAdjacentHTML('afterend', '<div class="sidebar-item" translate="no" onclick="nav(\'team\')"><span class="sidebar-ico">👥</span> <span id="tm-nav"></span></div>');

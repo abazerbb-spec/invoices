@@ -639,7 +639,7 @@
     const s = $('cl-asearch'); if (s && aSearch) { s.focus(); s.setSelectionRange(aSearch.length, aSearch.length); }
   }
 
-  const TYPES = { invoice: 'فاتورة ضريبية', quotation: 'عرض سعر', receipt: 'إيصال استلام', delivery: 'مذكرة تسليم', contract: 'عقد', fault: 'تقرير أعطال', credit: 'إشعار دائن' };
+  const TYPES = { invoice: 'فاتورة ضريبية', quotation: 'عرض سعر', receipt: 'إيصال استلام', delivery: 'مذكرة تسليم', contract: 'عقد', claim: 'مطالبة مالية', fault: 'تقرير أعطال', credit: 'إشعار دائن' };
   let detail = null;
   async function openDetail(id) {
     const a = accounts.find((x) => x.id === id); if (!a) return;

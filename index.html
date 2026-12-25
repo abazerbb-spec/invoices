@@ -14,8 +14,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=46.1"></script>
-<script src="i18n.js?v=46.1"></script>
+<script src="config.js?v=47"></script>
+<script src="i18n.js?v=47"></script>
 <style>#cl-screen{position:fixed;inset:0;z-index:10000;background:linear-gradient(135deg,#0a5540 0%,#1D9E75 100%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .cl-card{background:#fff;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:28px 24px;width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:10px}
 .cl-card h2{font-size:19px;color:#0F6E56;margin-bottom:4px}
@@ -2515,7 +2515,7 @@ const _rp=renderPipe;renderPipe=function(id){_rp(id);const d=documents.find(x=>x
 function waBox(h){let b=document.getElementById('wa-box');if(!b){b=document.createElement('div');b.id='wa-box';b.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#fff;border:1px solid #25D366;border-radius:16px;padding:14px 16px;box-shadow:0 12px 36px rgba(0,0,0,.28);max-width:92vw;text-align:center;font-size:14px;direction:rtl';document.body.appendChild(b)}b.innerHTML=h+'<div style="margin-top:8px"><a href="#" onclick="document.getElementById(\'wa-box\').remove();return false" style="font-size:12px;color:#888">إغلاق</a></div>'}
 function loadJs(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)})}
 async function waSend(id){const d=documents.find(x=>x.id===id);if(!d)return;const c=customers.find(x=>x.name===d.custName);const p=waPhone(c&&c.phone);
- const msg=I18N.en?`Hello ${d.custName||''},\nPlease find attached ${DOC_TYPES[d.type].labelEn} no. ${d.num}\nTotal: ${fmtNum(d.grand)} ${CUR_EN}\nFrom: ${d.coNameEn||d.coName}\nThank you for your business`:`السلام عليكم ${d.custName||''}\nمرفق ${DOC_TYPES[d.type].label} رقم ${d.num}\nالإجمالي: ${fmtNum(d.grand)} ${CUR}\nمن: ${d.coName}\nشكراً لتعاملكم معنا`;window.__waMsg=msg;window.__waPhone=p;window.__waFile=null;const job=waJob(id);
+ const msg=I18N.en?`Hello ${d.custName||''},\nPlease find attached ${DOC_TYPES[d.type].labelEn} no. ${d.num}\n${d.type==='claim'?'Amount due':'Total'}: ${fmtNum(d.grand)} ${CUR_EN}\nFrom: ${d.coNameEn||d.coName}\nThank you for your business`:`السلام عليكم ${d.custName||''}\nمرفق ${DOC_TYPES[d.type].label} رقم ${d.num}\n${d.type==='claim'?'المبلغ المستحق':'الإجمالي'}: ${fmtNum(d.grand)} ${CUR}\nمن: ${d.coName}\nشكراً لتعاملكم معنا`;window.__waMsg=msg;window.__waPhone=p;window.__waFile=null;const job=waJob(id);
  waBox('⏳ جاري تجهيز ملف PDF...');
  try{const blob=await makePdfBlob(d);if(job!==window.__waN)return;if(waStale())return waSend(id);if(!blob||blob.size<8000)throw new Error('blank');
   window.__waFile=new File([blob],d.num+'.pdf',{type:'application/pdf'});
@@ -3380,21 +3380,24 @@ const _rd39=renderDashboard;renderDashboard=function(){_rd39();const h=document.
 const _sp39=safePayload;safePayload=function(){const p=_sp39();p.exp=EXP;p.gl=JSON.parse(JSON.stringify(Ledger.data()));return p};
 setTimeout(()=>colBadge(),1500);
 Ledger.init();
+Claims.init();
 
 </script>
 <div class="overlay" id="cf-modal"><div class="modal">
  <div class="modal-head"><h2 id="cf-title">📂 ملف العميل</h2><button class="close-btn" onclick="closeModal('cf-modal')">✕</button></div>
  <div id="cf-body"></div></div></div>
 
-<script src="mizan-auth.js?v=46.1"></script>
+<script src="mizan-auth.js?v=47"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
-<script src="countries.js?v=46.1"></script>
-<script src="guide.js?v=46.1"></script>
-<script src="offers.js?v=46.1"></script>
-<script src="ledger.js?v=46.1"></script>
-<script src="sync.js?v=46.1"></script>
-<script src="team.js?v=46.1"></script>
-<script src="cloud.js?v=46.1"></script>
+<script src="countries.js?v=47"></script>
+<script src="guide.js?v=47"></script>
+<script src="offers.js?v=47"></script>
+<script src="ledger.js?v=47"></script>
+<script src="qr.js?v=47"></script>
+<script src="claims.js?v=47"></script>
+<script src="sync.js?v=47"></script>
+<script src="team.js?v=47"></script>
+<script src="cloud.js?v=47"></script>
 <script>Cloud._start()</script>
 </body>
 </html>

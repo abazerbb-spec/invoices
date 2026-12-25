@@ -213,6 +213,7 @@
 "مذكرة تسليم جديدة": "New delivery note",
 "لا توجد مذكرات تسليم": "No delivery notes",
 "عقد جديد": "New contract",
+"مطالبة مالية": "Payment claim",
 "قيمة العقد": "Contract value",
 "لا توجد عقود": "No contracts",
 "إضافة عميل": "Add customer",
