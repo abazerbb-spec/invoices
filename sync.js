@@ -13,7 +13,10 @@
   const NEWEST = ['inv2_doc', 'inv2_support']; // الأحدث أولاً
   const T = (a, e) => I18N.T(a, e), J = JSON.stringify;
   const S = Storage.prototype, rawSet = S.setItem, rawDel = S.removeItem, rawGet = S.getItem;
-  const get = (k) => rawGet.call(localStorage, k), put = (k, v) => rawSet.call(localStorage, k, v), del = (k) => rawDel.call(localStorage, k);
+  // بيانات العميل عند دخول الدعم تبقى في الذاكرة (X.mem) ولا تختلط ببيانات المدير على هذا الجهاز
+  const mem = (k) => (k.startsWith('inv2_') && X && X.mem()) || null;
+  const get = (k) => { const m = mem(k); return m ? (m.has(k) ? m.get(k) : null) : rawGet.call(localStorage, k); };
+  const put = (k, v) => { const m = mem(k); if (m) m.set(k, String(v)); else rawSet.call(localStorage, k, v); }, del = (k) => { const m = mem(k); if (m) m.delete(k); else rawDel.call(localStorage, k); };
   const parse = (t, f) => { try { const x = JSON.parse(t); return x == null ? f : x; } catch (e) { return f; } };
   const hash = (s) => { let h = 5381; for (const c of String(s)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
   const rnd = () => Math.random().toString(36).slice(2, 10), tab = 'cloud_ops:' + Date.now().toString(36) + rnd(), sess = rnd() + rnd();
@@ -96,7 +99,7 @@
   function store() {
     try {
       if (!pend.size && !fly && !conf.length) del(tab);
-      else put(tab, J({ uid: X.user().id, cursor, fly, pend: [...pend.values()].map((x) => x.op), conf }));
+      else put(tab, J({ uid: X.uid(), cursor, fly, pend: [...pend.values()].map((x) => x.op), conf }));
     } catch (e) { console.warn('cloud_ops', e); } // مساحة المتصفح ممتلئة: تبقى في الذاكرة حتى تصل
   }
   function changed(k) {
@@ -107,7 +110,7 @@
   function soon(ms) { clearTimeout(timer); timer = setTimeout(push, ms); }
 
   /* ---------- الإرسال ---------- */
-  async function call(ops, since) { const { data, error } = await X.sb().rpc('org_save', { p_ops: ops, p_since: since, p_sess: sess }); if (error) throw error; return data.res; }
+  async function call(ops, since) { const { data, error } = await X.sb().rpc(X.org() ? 'support_save' : 'org_save', { ...(X.org() && { p_org: X.org() }), p_ops: ops, p_since: since, p_sess: sess }); if (error) throw error; return data.res; }
   function push() { if (busy) return busy.then(() => (pend.size || fly ? push() : null)); busy = push0().finally(() => { busy = null; }); return busy; }
   async function push0() {
     if (!on || X.viewing()) return;
@@ -172,7 +175,8 @@
   const editing = () => !!document.querySelector('.overlay.open,.cl-modal:not(#of-pop),#gw,#gd');
   async function pull(first) {
     if (!first && (!on || X.viewing() || editing() || fly)) return;
-    const { data, error } = await X.sb().rpc('org_pull', { p_since: first ? 0 : cursor });
+    const { data, error } = await X.sb().rpc(X.org() ? 'support_pull' : 'org_pull', { ...(X.org() && { p_org: X.org() }), p_since: first ? 0 : cursor });
+    if (X.org() && data && data.rows) data.rows.forEach((r) => { r.d = X.clean(r.d); });
     if (error) { if (first) throw error; if (/INACTIVE/.test(error.message)) X.recheck(); return; }
     if (data.new) { if (!first) location.reload(); return data; }
     if (first) { base = {}; cursor = 0; } else if (editing()) return; // فتح نافذة أثناء التحميل
@@ -224,7 +228,7 @@
   /* ---------- البداية ---------- */
   // عمليات لم يصل ردها قبل إغلاق الصفحة
   async function recover() {
-    const uid = X.user().id, ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cloud_ops:')) ks.push(k); }
+    const uid = X.uid(), ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cloud_ops:')) ks.push(k); }
     for (const k of ks) {
       const o = parse(get(k), null); if (!o || o.uid !== uid) { if (!o) del(k); continue; }
       const ops = [...(o.fly || []), ...(o.pend || [])];
@@ -266,6 +270,7 @@
   // يرجع بعد أن تصير بيانات الحساب في localStorage جاهزة للبرنامج
   async function load({ dirty, clear, pushOld }) {
     let d = await pull(true);
+    if (d.new && X.org()) throw new Error(T('الحساب ده لسه ما اتجهز للتعديل. خلي العميل يفتح البرنامج مرة واحدة، وبعدها جرّب تاني.', 'This account is not ready for editing yet. Ask the customer to open the program once, then try again.'));
     if (d.new) { await pushOld(); await migrate(); } else { if (dirty.length) await legacyDirty(dirty); }
     await recover(); clear(); d = await pull(true); if (d.new) throw new Error('NOT_MIGRATED');
   }

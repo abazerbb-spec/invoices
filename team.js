@@ -33,6 +33,7 @@
     const o = $('team-out'); if (!o) return;
     if (role() === 'manager') { tab = 'log'; }
     o.innerHTML = (role() === 'owner' ? '<div class="cl-row" style="justify-content:flex-start;margin-bottom:12px"><button class="cl-chip' + (tab === 'team' ? ' on' : '') + '" onclick="Team.tab(\'team\')">👥 ' + T('الموظفون', 'Staff') + '</button><button class="cl-chip' + (tab === 'log' ? ' on' : '') + '" onclick="Team.tab(\'log\')">🕘 ' + T('سجل النشاط', 'Activity') + '</button></div>' : '') + '<div id="team-b"><div class="cl-spin"></div></div>';
+    if (X.viewing() && !X.viewing().demo) { $('team-b').innerHTML = '<div class="card">' + T('الموظفين بيديرهم العميل من حسابه هو، وما بيظهروا هنا.', 'The customer manages staff from their own account, so they are not shown here.') + '</div>'; return; }
     if (X.viewing()) { $('team-b').innerHTML = '<div class="card">' + T('إضافة الموظفين متاحة بعد ما تسجّل حسابك.', 'You can add staff once you create your account.') + '</div>'; return; }
     try { await (tab === 'log' ? drawLog(true) : drawTeam()); } catch (e) { const b = $('team-b'); if (b) b.innerHTML = '<div class="card">' + X.esc(ERR(e)) + ' <button class="btn sm" onclick="nav(\'team\')">' + T('أعد المحاولة', 'Try again') + '</button></div>'; }
   }

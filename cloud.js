@@ -10,11 +10,14 @@
   const isAppKey = (k) => typeof k === 'string' && k.indexOf('inv2_') === 0;
   const S = Storage.prototype;
   const rawSet = S.setItem, rawRemove = S.removeItem, rawGet = S.getItem;
-  const lsGet = (k) => rawGet.call(localStorage, k);
-  const lsSet = (k, v) => rawSet.call(localStorage, k, v);
-  const lsDel = (k) => rawRemove.call(localStorage, k);
+  let MEM = null; // عند فتح حساب عميل: بياناته هنا فقط، وبيانات المدير على الجهاز لا تُلمس
+  const inMem = (k) => MEM && isAppKey(k);
+  const lsGet = (k) => (inMem(k) ? (MEM.has(k) ? MEM.get(k) : null) : rawGet.call(localStorage, k));
+  const lsSet = (k, v) => { if (inMem(k)) MEM.set(k, String(v)); else rawSet.call(localStorage, k, v); };
+  const lsDel = (k) => { if (inMem(k)) MEM.delete(k); else rawRemove.call(localStorage, k); };
 
   let sb = null, user = null, status = null, viewMode = null, appStarted = false;
+  const support = () => !!(viewMode && viewMode.edit); // المدير داخل حساب عميل، والتعديل يُحفظ عند العميل
   const member = () => !!(status && status.role && status.role !== 'owner'); // موظف داخل حساب غيره
 
   /* ---------------- الدول: العملة ونسبة الضريبة وشكل الفاتورة ---------------- */
@@ -298,6 +301,8 @@
   }
   async function logout() {
     await flush();
+    if (support() && !leaveOk()) return;
+    MEM = null;
     try { await sb.auth.signOut(); } catch (e) { }
     sessionStorage.removeItem('cloud_view');
     if (!dirty.size && Sync.idle()) { clearLocalApp(); lsDel('cloud_uid'); } // لا تبقى بيانات الحساب على هذا الجهاز بعد الخروج
@@ -365,7 +370,13 @@
   async function flush() { clearTimeout(pushTimer); if (dirty.size) await push(); await Sync.flush(); }
 
   function installHooks() {
+    if (MEM) S.getItem = function (k) { return this === localStorage && isAppKey(k) ? lsGet(k) : rawGet.call(this, k); };
     S.setItem = function (k, v) {
+      if (MEM && this === localStorage && isAppKey(k)) {
+        lsSet(k, v);
+        if (support()) { if (Sync.shared(k)) Sync.changed(k); else savePref(k); }
+        return;
+      }
       rawSet.call(this, k, v);
       if (this === localStorage && isAppKey(k)) {
         if (viewMode) return;
@@ -374,6 +385,7 @@
       }
     };
     S.removeItem = function (k) {
+      if (MEM && this === localStorage && isAppKey(k)) { lsDel(k); if (support() && Sync.shared(k)) Sync.changed(k); return; }
       rawRemove.call(this, k);
       if (this === localStorage && isAppKey(k) && !viewMode) { if (Sync.shared(k)) return Sync.changed(k); dirty.add(k); saveDirty(); schedulePush(); }
     };
@@ -381,6 +393,26 @@
     window.addEventListener('pagehide', () => { flush(); });
     window.addEventListener('online', () => { schedulePush(); Sync.poke(); });
   }
+
+  /* ---------------- دخول الدعم لحساب العميل ---------------- */
+  // نص كتبه العميل يُفتح داخل جلسة المدير: نمنع أن يحمل كود HTML (نفس org_clean في قاعدة البيانات)
+  function clean(v) {
+    if (typeof v === 'string') return /^data:image\/[\w.+-]+;base64,[\w+/=]*$/.test(v) ? v : v.replace(/</g, '‹').replace(/\b(on[a-z]{3,}\s*)=/gi, '$1＝');
+    if (Array.isArray(v)) return v.map(clean);
+    if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach((k) => { o[k.replace(/[<>"'=]/g, '')] = clean(v[k]); }); return o; }
+    return v;
+  }
+  function cleanText(t) { if (t == null) return ''; try { return JSON.stringify(clean(JSON.parse(t))); } catch (e) { return clean(String(t)); } }
+  // صفحة "الضبط" محفوظة عند العميل كمستخدم، لا كسجلات
+  let prefQ = Promise.resolve(); const prefBad = new Set();
+  function savePref(k) {
+    if (k !== 'inv2_prefs') return;
+    prefQ = prefQ.then(async () => {
+      const { error } = await sb.rpc('support_pref', { p_org: viewMode.id, p_key: k, p_value: lsGet(k) });
+      if (error) { console.warn('support_pref', error); prefBad.add(k); toast('⚠️ ' + I18N.T('الضبط ما اتحفظ عند العميل. تأكد من الإنترنت وجرّب تاني.', 'Settings were not saved to the customer account. Check your connection and try again.')); } else { prefBad.delete(k); setSync('☁️ ' + I18N.T('تم حفظ الضبط', 'Settings saved')); }
+    }).catch((e) => { console.warn('support_pref', e); prefBad.add(k); });
+  }
+  const leaveOk = () => (Sync.idle() && !prefBad.size) || confirm(I18N.T('في تعديل لسه ما اتحفظ في حساب العميل. تطلع برضو؟', 'Some changes are not saved to the customer account yet. Leave anyway?'));
 
   // كل بيانات حساب بالشكل القديم (مفتاح وقيمة)، للمدير فقط
   async function pullData(uid) {
@@ -411,10 +443,14 @@
       window.__cloudUid = user.id;
       const view = status.is_admin ? JSON.parse(sessionStorage.getItem('cloud_view') || 'null') : null;
       if (view) {
-        viewMode = view; window.__cloudUid = 'view'; applyCountry(view.country);
-        clearLocalApp();
-        (await pullData(view.id)).forEach((r) => lsSet(r.key, r.value));
-        lsSet('cloud_uid', 'view:' + view.id);
+        viewMode = view; window.__cloudUid = 'view-' + view.id; applyCountry(view.country);
+        MEM = new Map();
+        if (support()) {
+          await Sync.load({ dirty: [], pushOld: async () => {}, clear: () => {} });
+          const { data, error } = await sb.from('user_data').select('key,value').eq('user_id', view.id).eq('key', 'inv2_prefs');
+          if (error) throw error;
+          (data || []).forEach((r) => lsSet(r.key, cleanText(r.value)));
+        } else (await pullData(view.id)).forEach((r) => lsSet(r.key, cleanText(r.value)));
       } else {
         const sameUser = lsGet('cloud_uid') === user.id, localKeys = [];
         for (let i = 0; sameUser && i < localStorage.length; i++) { const k = localStorage.key(i); if (isAppKey(k)) localKeys.push(k); }
@@ -442,7 +478,7 @@
       startApp();
     } catch (e) {
       console.error(e);
-      screen('<div class="cl-logo">⚠️</div><h2>حدث خطأ</h2><p class="cl-p">' + esc(e.message || e) + '</p><div class="cl-row"><button class="cl-btn" onclick="location.reload()">إعادة المحاولة</button><button class="cl-btn cl-sec" onclick="Cloud.logout()">خروج</button></div>');
+      screen('<div class="cl-logo">⚠️</div><h2>حدث خطأ</h2><p class="cl-p">' + esc(e.message || e) + '</p><div class="cl-row"><button class="cl-btn" onclick="location.reload()">إعادة المحاولة</button>' + (viewMode ? '<button class="cl-btn cl-sec" onclick="Cloud.exitView()">رجوع لحسابي</button>' : '') + '<button class="cl-btn cl-sec" onclick="Cloud.logout()">خروج</button></div>');
     }
   }
 
@@ -454,7 +490,8 @@
     const s = document.createElement('script');
     s.textContent = src.textContent;
     document.body.appendChild(s);
-    if (!viewMode) Sync.start();
+    if (MEM) safeSnap = async () => {}; // لا نسخ من بيانات العميل على جهاز المدير
+    if (!viewMode || support()) Sync.start();
     Team.start();
     fillStatic();
     if (!window.VATR) document.querySelectorAll('.sidebar-item').forEach((e) => { e.innerHTML = e.innerHTML.replace('الفواتير الضريبية', 'الفواتير').replace('Tax invoices', 'Invoices'); });
@@ -469,6 +506,7 @@
     if (!viewMode && !status.is_admin && !member() && !Guide.auto()) Offers.autoPopup(status);
   }
 
+  /* global safeSnap:writable */
   function decorate() {
     // شريط علوي: الحساب
     const nav = document.querySelector('.topnav');
@@ -491,6 +529,7 @@
     const offered = !viewMode && !member() && Offers.strip(status);
     if (!member() && !status.is_admin && !viewMode && !offered && left <= 5) banner('⏳ متبقي ' + left + ' يوم على انتهاء ' + ((status.settings ? !status.subscribed_at : daysSinceCreate() <= (C.TRIAL_DAYS || 15)) ? 'الفترة التجريبية' : 'الاشتراك') + '. تواصل مع ' + esc(C.PROVIDER_NAME || 'مزود الخدمة') + ' للتجديد.', '#FFF8E6', '#8a5a00');
     if (viewMode && viewMode.demo) banner('أنت في وضع التجربة ببيانات نموذجية، وأي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitDemo(\'signup\')">أنشئ حسابك مجاناً</button> <button class="cl-btn cl-sm cl-sec" onclick="Cloud.exitDemo(\'login\')">تسجيل الدخول</button>', '#fff7e6', '#7a4b00');
+    else if (support()) banner('<span translate="no">🛠️ ' + I18N.T('إنت داخل حساب <b>' + esc(viewMode.name || viewMode.email) + '</b> كدعم فني. أي تعديل بيتحفظ في حسابه طوالي.', 'You are inside <b>' + esc(viewMode.name || viewMode.email) + '</b> as support. Every change is saved to their account.') + ' <button class="cl-btn cl-sm" onclick="Cloud.exitView()">' + I18N.T('خلصت، رجوع لحسابي', 'Done, back to my account') + '</button></span>', '#FDE8E8', '#9b1c1c');
     else if (viewMode) banner('👁️ تشاهد حساب <b>' + esc(viewMode.email) + '</b> للعرض فقط — أي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitView()">رجوع لحسابي</button>', '#F3E8FF', '#6b21a8');
     const ind = $('sb-indicator'); if (ind) ind.style.display = 'none';
   }
@@ -511,7 +550,7 @@
       (status.is_admin || member() ? '' : '<div class="cl-kv"><span>صالح حتى</span><b>' + fmtDate(status.expires_at) + ' (' + left + ' يوم)</b></div>') +
       '<div class="cl-kv"><span>الحفظ</span><b>☁️ كل بياناتك تُحفظ تلقائياً في السحابة</b></div>' +
       (status.is_admin || member() ? '' : '<p class="cl-p" style="margin-top:12px">باقات التجديد:</p>' + (Offers.block(status) || plansHtml()) + contactHtml()) +
-      '<div class="cl-row" style="margin-top:14px"><button class="cl-btn cl-sec" onclick="Cloud.logout()">🚪 تسجيل الخروج</button></div>');
+      '<div class="cl-row" style="margin-top:14px"><button class="cl-btn cl-sec" translate="no" onclick="Cloud.myPass()">🔑 ' + I18N.T('تغيير كلمة المرور', 'Change password') + '</button><button class="cl-btn cl-sec" onclick="Cloud.logout()">🚪 تسجيل الخروج</button></div>');
   }
   function modal(id, title, body, wide) {
     let m = $(id);
@@ -642,7 +681,9 @@
       (a.same_device ? '<div class="cl-kv"><span>تنبيه</span><b style="color:#b7791f">⚠️ نفس الجهاز سجّل ' + a.same_device + ' حساب آخر' + (a.lock_reason === 'device' ? ' — لم يحصل على فترة تجريبية' : '') + '</b></div>' : '') +
       '<div class="cl-kv"><span>التسجيل</span><b>' + fmtDate(a.created_at) + '</b></div><div class="cl-kv"><span>آخر دخول</span><b>' + fmtDate(a.last_seen) + '</b></div>' +
       '<div class="cl-row"><button class="cl-btn cl-sm" onclick="Cloud._save()">💾 حفظ البيانات</button>' +
-      '<button class="cl-btn cl-sm cl-sec" onclick="Cloud._view()">👁️ فتح حسابه داخل البرنامج</button>' +
+      (a.is_admin ? '' : '<button class="cl-btn cl-sm" translate="no" onclick="Cloud._view(1)">🛠️ ' + I18N.T('ادخل حسابه وعدّل', 'Open and edit their account') + '</button>') +
+      '<button class="cl-btn cl-sm cl-sec" translate="no" onclick="Cloud._view()">👁️ ' + I18N.T('عرض فقط', 'View only') + '</button>' +
+      (a.is_admin ? '' : '<button class="cl-btn cl-sm cl-sec" translate="no" onclick="Cloud._pw()">🔑 ' + I18N.T('كلمة مرور جديدة', 'New password') + '</button>') +
       '<button class="cl-btn cl-sm cl-sec" onclick="Cloud._bk()">⬇️ نسخة احتياطية</button></div></div>' + renew + '</div>' +
       '<div class="cl-row" style="margin-top:12px">' + tabs.map((t) => '<button class="cl-chip' + (detail.tab === t[0] ? ' on' : '') + '" onclick="Cloud._t(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div>' +
       '<div class="cl-tablewrap">' + content + '</div><div id="cl-dmsg" class="cl-msg"></div>', true);
@@ -672,16 +713,52 @@
     a.download = 'نسخة-' + (detail.a.email || 'account') + '-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
   }
-  async function viewAccount() {
-    await flush();
-    sessionStorage.setItem('cloud_view', JSON.stringify({ id: detail.a.id, email: detail.a.email, country: detail.a.country }));
+  async function viewAccount(edit) {
+    const a = detail.a;
+    if (support()) { await flush(); await prefQ; if (!leaveOk()) return; } else await flush();
+    sessionStorage.setItem('cloud_view', JSON.stringify({ id: a.id, email: a.email, name: a.full_name || a.company || '', country: a.country, edit: !!edit }));
     location.reload();
   }
-  function exitView() { sessionStorage.removeItem('cloud_view'); clearLocalApp(); lsDel('cloud_uid'); location.reload(); }
+  async function exitView() {
+    if (support() && appStarted) { await flush(); await prefQ; if (!leaveOk()) return; }
+    sessionStorage.removeItem('cloud_view'); location.reload();
+  }
+  // كلمة المرور الحالية مشفّرة ولا يقدر أحد يقرأها، فالمدير يضع كلمة جديدة ويرسلها للعميل
+  function newPass() {
+    const ab = 'abcdefghjkmnpqrstuvwxyz23456789', p = [...crypto.getRandomValues(new Uint32Array(10))].map((n) => ab[n % ab.length]).join(''), a = detail.a, T = I18N.T;
+    modal('cl-pw', '<span translate="no">🔑 ' + T('كلمة مرور جديدة', 'New password') + '</span>', '<div translate="no"><p class="cl-p">' + T('كلمة مرور العميل الحالية مشفّرة وما بتظهر لأي زول. هنا بتعمل ليه كلمة جديدة، والقديمة بتوقف طوالي.', 'The current password is encrypted and nobody can see it. Set a new one here; the old one stops working right away.') + '</p>' +
+      '<div class="cl-kv"><span>' + T('الحساب', 'Account') + '</span><b dir="ltr">' + esc(a.email) + '</b></div><div class="cl-kv"><span>' + T('الكلمة الجديدة', 'New password') + '</span><input id="cl-npw" dir="ltr" autocomplete="off" maxlength="60" value="' + p + '"></div>' +
+      '<div class="cl-row" id="cl-pwb"><button class="cl-btn" onclick="Cloud._pws()">' + T('غيّر كلمة المرور', 'Change password') + '</button></div><div id="cl-pwm" class="cl-msg"></div></div>');
+  }
+  async function newPassSave() {
+    const a = detail.a, T = I18N.T, i = $('cl-npw'), p = i.value.trim(), b = $('cl-pwb').querySelector('button');
+    if (p.length < 8) return msg('cl-pwm', T('كلمة المرور 8 أحرف على الأقل', 'Use at least 8 characters'));
+    if (!confirm(T('تغيير كلمة مرور ' + a.email + '؟ القديمة حتوقف.', 'Change the password for ' + a.email + '? The old one will stop working.'))) return;
+    b.disabled = true;
+    const { error } = await sb.rpc('admin_set_password', { p_user: a.id, p_pass: p });
+    if (error) { b.disabled = false; return msg('cl-pwm', /BAD_PASSWORD/.test(error.message) ? T('كلمة المرور 8 أحرف على الأقل، وما تكون طويلة شديد', 'Use at least 8 characters, and not too long') : authErr(error)); }
+    if (!$('cl-pwb')) return;
+    i.value = p; i.readOnly = true;
+    const t = T('السلام عليكم ' + (a.full_name || '') + '\nدي بيانات دخولك الجديدة في ميزان:\nالإيميل: ' + a.email + '\nكلمة المرور: ' + p + '\nالرابط: ', 'Hello ' + (a.full_name || '') + ',\nYour new Mizan sign-in details:\nEmail: ' + a.email + '\nPassword: ' + p + '\nLink: ') + location.origin + location.pathname + T('\nبعد ما تدخل، غيّرها من "حسابي والاشتراك".', '\nAfter signing in, change it from "My account".');
+    $('cl-pwb').innerHTML = (intlPhone(a) ? '<a class="cl-btn cl-wa" target="_blank" rel="noopener" href="https://wa.me/' + esc(intlPhone(a)) + '?text=' + encodeURIComponent(t) + '">💬 ' + T('أرسلها للعميل واتساب', 'Send on WhatsApp') + '</a>' : '') + '<button class="cl-btn cl-sec" onclick="navigator.clipboard.writeText(document.getElementById(\'cl-npw\').value).then(()=>{this.textContent=\'✅\'})">📋 ' + T('نسخ', 'Copy') + '</button>';
+    msg('cl-pwm', '✅ ' + T('تم التغيير. الكلمة دي ما حتظهر تاني بعد ما تقفل.', 'Changed. It will not be shown again after you close this.'), '#0F6E56');
+  }
+  // المستخدم يغيّر كلمة مروره بنفسه
+  function myPass() {
+    const T = I18N.T;
+    modal('cl-pw', '<span translate="no">🔑 ' + T('تغيير كلمة المرور', 'Change password') + '</span>', '<div translate="no"><div class="cl-kv"><span>' + T('الكلمة الجديدة', 'New password') + '</span><input id="cl-npw" type="password" dir="ltr" autocomplete="new-password"></div><div class="cl-row"><button class="cl-btn" onclick="Cloud._mps()">' + T('حفظ', 'Save') + '</button></div><div id="cl-pwm" class="cl-msg"></div></div>');
+  }
+  async function myPassSave() {
+    const p = $('cl-npw').value; if (p.length < 6) return msg('cl-pwm', authErr('at least 6'));
+    const { error } = await sb.auth.updateUser({ password: p });
+    if (error) return msg('cl-pwm', authErr(error));
+    msg('cl-pwm', '✅ ' + I18N.T('تم تغيير كلمة المرور', 'Password changed'), '#0F6E56');
+  }
 
   const toast = (t) => { try { custToast(t); const e = $('cu-toast'); clearTimeout(e._h); e._h = setTimeout(() => { e.style.display = 'none'; }, 7000); } catch (e) { console.warn(t); } };
   Sync.init({
-    sb: () => sb, user: () => user, viewing: () => !!viewMode, esc, modal, sync: setSync, toast,
+    sb: () => sb, user: () => user, viewing: () => !!viewMode && !support(), esc, modal, sync: setSync, toast,
+    mem: () => MEM, clean, org: () => (support() ? viewMode.id : null), uid: () => (support() ? 'support:' + viewMode.id : user.id),
     recheck: async () => { const st = await fetchStatus().catch(() => null); if (st && !st.active) { status = st; showLocked(st); return true; } return false; }
   });
   Team.init({ sb: () => sb, C, esc, modal, fmtDate, msg, status: () => status, viewing: () => viewMode, showAuth, authErr, boot, toast });
@@ -701,7 +778,7 @@
 
   /* ---------------- البداية ---------------- */
   window.Cloud = {
-    auth: showAuth, demo: startDemo, exitDemo, login, signup, forgot, setPass, logout, account: showAccount, admin: openAdmin, exitView,
+    auth: showAuth, demo: startDemo, exitDemo, login, signup, forgot, setPass, logout, account: showAccount, admin: openAdmin, exitView, myPass, _mps: myPassSave, _pw: newPass, _pws: newPassSave,
     _f: (k) => { aFilter = k; renderAdmin(); }, _s: (v) => { aSearch = v; renderAdmin(); }, _d: openDetail,
     _t: (t) => { detail.tab = t; renderDetail(); }, _r: renewDays, _rd: renewDate, _bk: backup, _view: viewAccount,
     _dis: (v) => updAcc({ disabled: v }, v ? '⛔ تم إيقاف الحساب' : '✅ تمت إعادة التفعيل'),
