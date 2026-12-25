@@ -13,16 +13,27 @@
   const NEWEST = ['inv2_doc', 'inv2_support']; // الأحدث أولاً
   const T = (a, e) => I18N.T(a, e), J = JSON.stringify;
   const S = Storage.prototype, rawSet = S.setItem, rawDel = S.removeItem, rawGet = S.getItem;
+  // المستندات فيها صور، ومساحة المتصفح 5 ميجا فقط: نبقيها في ذاكرة الصفحة، وتُحمَّل من السحابة عند كل فتح.
+  // أي قائمة أخرى تمتلئ بها المساحة تنتقل للذاكرة أيضاً بدل أن يتوقف الحفظ.
+  const RAM = new Map();
+  const disk = {
+    get: (k) => (RAM.has(k) ? RAM.get(k) : rawGet.call(localStorage, k)),
+    set: (k, v) => {
+      if (k !== 'inv2_doc' && !RAM.has(k)) try { rawSet.call(localStorage, k, v); return; } catch (e) { if (!shared(k)) throw e; }
+      RAM.set(k, String(v)); rawDel.call(localStorage, k);
+    },
+    del: (k) => { RAM.delete(k); rawDel.call(localStorage, k); }
+  };
   // بيانات العميل عند دخول الدعم تبقى في الذاكرة (X.mem) ولا تختلط ببيانات المدير على هذا الجهاز
   const mem = (k) => (k.startsWith('inv2_') && X && X.mem()) || null;
-  const get = (k) => { const m = mem(k); return m ? (m.has(k) ? m.get(k) : null) : rawGet.call(localStorage, k); };
-  const put = (k, v) => { const m = mem(k); if (m) m.set(k, String(v)); else rawSet.call(localStorage, k, v); }, del = (k) => { const m = mem(k); if (m) m.delete(k); else rawDel.call(localStorage, k); };
+  const get = (k) => { const m = mem(k); return m ? (m.has(k) ? m.get(k) : null) : disk.get(k); };
+  const put = (k, v) => { const m = mem(k); if (m) m.set(k, String(v)); else disk.set(k, v); }, del = (k) => { const m = mem(k); if (m) m.delete(k); else disk.del(k); };
   const parse = (t, f) => { try { const x = JSON.parse(t); return x == null ? f : x; } catch (e) { return f; } };
   const hash = (s) => { let h = 5381; for (const c of String(s)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
   const rnd = () => Math.random().toString(36).slice(2, 10), tab = 'cloud_ops:' + Date.now().toString(36) + rnd(), sess = rnd() + rnd();
   const key = (k, id) => k + '\n' + id;
 
-  let X = null, base = {}, cursor = 0, pend = new Map(), fly = null, bad = new Map(), failed = new Set(), prev = [], conf = [], sig = null, team = false, on = false, timer = 0, busy = null, touched = false, denied = 0;
+  let X = null, base = {}, cursor = 0, pend = new Map(), fly = null, bad = new Map(), failed = new Set(), prev = [], conf = [], sig = null, team = false, on = false, timer = 0, busy = null, touched = false, denied = 0, lost = false;
   let role = 'owner', lastId = 0;
   const own = new Set(); // مستندات أنشأها موظف المبيعات بنفسه
 
@@ -86,6 +97,7 @@
       if (old && old.s === s) return; bad.delete(q); pend.set(q, { s, op: { oid: rnd() + rnd() + Date.now().toString(36), k, id, ...op } });
     };
     if (!canWrite(k)) return;
+    if (!ONE.includes(k) && !MAP.includes(k) && b.size && get(k) == null) return; // القائمة غير موجودة (صفحة أخرى مسحتها)، وهذا ليس حذفاً لكل السجلات
     (NEWEST.includes(k) ? [...cur].reverse() : [...cur]).forEach(([id, d]) => { // الأقدم يُرسل أولاً ليبقى الترتيب
       const o = b.get(id), s = J(d); if (o && o.s === s) { pend.delete(key(k, id)); return; }
       if (!o) { if (role === 'sales' && k === 'inv2_stock') return; mk(id, { d }); return; }
@@ -97,10 +109,11 @@
     [...pend.keys()].forEach((q) => { const [kk, id] = q.split('\n'); if (kk === k && !cur.has(id) && !b.has(id)) pend.delete(q); });
   }
   function store() {
+    lost = false;
     try {
       if (!pend.size && !fly && !conf.length) del(tab);
       else put(tab, J({ uid: X.uid(), cursor, fly, pend: [...pend.values()].map((x) => x.op), conf }));
-    } catch (e) { console.warn('cloud_ops', e); } // مساحة المتصفح ممتلئة: تبقى في الذاكرة حتى تصل
+    } catch (e) { lost = true; console.warn('cloud_ops', e); } // مساحة المتصفح ممتلئة: تبقى في الذاكرة حتى تصل
   }
   function changed(k) {
     const L = parse(get(k), null);
@@ -279,6 +292,7 @@
     let last = Date.now(); const go = () => { last = Date.now(); return pull().catch(() => {}); };
     setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - last >= (team || role !== 'owner' ? 15000 : 60000) - 500) go(); }, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); });
+    window.addEventListener('beforeunload', (e) => { if (lost && (pend.size || fly)) e.preventDefault(); }); // تعديل كبير لم يصل للسحابة ولم تسعه مساحة المتصفح
     document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('.page')) touched = true; }, true);
     const n0 = nav; nav = function (pg) { touched = false; return n0(pg); };
     // لا يُطبع ولا يُرسل مستند قبل تثبيت رقمه
@@ -291,7 +305,7 @@
   }
   /* global nav:writable, printDoc:writable, waSend:writable, viewDocId, viewDoc, fmtNum, seqGet */
   window.Sync = {
-    init: (x) => { X = x; }, own: (id) => own.has(String(id)), role: () => role, shared, load, start, changed, push, pull, refresh, keep, records,
+    disk, init: (x) => { X = x; }, own: (id) => own.has(String(id)), role: () => role, shared, load, start, changed, push, pull, refresh, keep, records,
     flush: async () => { clearTimeout(timer); if (on && (pend.size || fly)) await push(); }, idle: () => !pend.size && !fly && !conf.length, poke: () => { if (pend.size || fly) soon(100); },
     // معرّف فريد حتى لو أضاف اثنان في نفس اللحظة
     id: () => (lastId = Math.max(lastId + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000)))

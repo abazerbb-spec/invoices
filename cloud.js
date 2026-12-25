@@ -12,9 +12,9 @@
   const rawSet = S.setItem, rawRemove = S.removeItem, rawGet = S.getItem;
   let MEM = null; // عند فتح حساب عميل: بياناته هنا فقط، وبيانات المدير على الجهاز لا تُلمس
   const inMem = (k) => MEM && isAppKey(k);
-  const lsGet = (k) => (inMem(k) ? (MEM.has(k) ? MEM.get(k) : null) : rawGet.call(localStorage, k));
-  const lsSet = (k, v) => { if (inMem(k)) MEM.set(k, String(v)); else rawSet.call(localStorage, k, v); };
-  const lsDel = (k) => { if (inMem(k)) MEM.delete(k); else rawRemove.call(localStorage, k); };
+  const lsGet = (k) => (inMem(k) ? (MEM.has(k) ? MEM.get(k) : null) : Sync.disk.get(k));
+  const lsSet = (k, v) => { if (inMem(k)) MEM.set(k, String(v)); else Sync.disk.set(k, v); };
+  const lsDel = (k) => { if (inMem(k)) MEM.delete(k); else Sync.disk.del(k); };
 
   let sb = null, user = null, status = null, viewMode = null, appStarted = false;
   const support = () => !!(viewMode && viewMode.edit); // المدير داخل حساب عميل، والتعديل يُحفظ عند العميل
@@ -370,7 +370,7 @@
   async function flush() { clearTimeout(pushTimer); if (dirty.size) await push(); await Sync.flush(); }
 
   function installHooks() {
-    if (MEM) S.getItem = function (k) { return this === localStorage && isAppKey(k) ? lsGet(k) : rawGet.call(this, k); };
+    S.getItem = function (k) { return this === localStorage && isAppKey(k) ? lsGet(k) : rawGet.call(this, k); };
     S.setItem = function (k, v) {
       if (MEM && this === localStorage && isAppKey(k)) {
         lsSet(k, v);
@@ -378,8 +378,9 @@
         if (support()) { if (Sync.shared(k)) Sync.changed(k); else savePref(k); }
         return;
       }
-      rawSet.call(this, k, v);
-      if (this === localStorage && isAppKey(k)) {
+      if (this !== localStorage || !isAppKey(k)) return rawSet.call(this, k, v);
+      Sync.disk.set(k, v);
+      {
         if (viewMode) return;
         if (Sync.shared(k)) return Sync.changed(k); // سجل بسجل
         dirty.add(k); saveDirty(); schedulePush();
@@ -387,7 +388,7 @@
     };
     S.removeItem = function (k) {
       if (MEM && this === localStorage && isAppKey(k)) { lsDel(k); if (support() && Sync.shared(k)) Sync.changed(k); return; }
-      rawRemove.call(this, k);
+      if (this === localStorage && isAppKey(k)) Sync.disk.del(k); else rawRemove.call(this, k);
       if (this === localStorage && isAppKey(k) && !viewMode) { if (Sync.shared(k)) return Sync.changed(k); dirty.add(k); saveDirty(); schedulePush(); }
     };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
@@ -656,7 +657,7 @@
     let content = '';
     if (!detail.rows) content = '<div class="cl-spin"></div>';
     else if (detail.tab === 'docs') content = '<table class="cl-table"><thead><tr><th>الرقم</th><th>النوع</th><th>التاريخ</th><th>العميل</th><th>الشركة</th><th>الإجمالي</th></tr></thead><tbody>' +
-      (docs.map((d) => '<tr><td>' + esc(d.num || (d.draft ? 'مسودة' : '')) + '</td><td>' + esc(TYPES[d.type] || d.type || '') + '</td><td>' + esc(d.date || '') + '</td><td>' + esc(d.custName || '') + '</td><td>' + esc(d.coName || '') + '</td><td>' + esc(d.grand != null ? money(String(d.grand).replace(/[^0-9.\-]/g, '')) + ' ' + ctry(a.country).curEn : '') + '</td></tr>').join('') || '<tr><td colspan="6" style="text-align:center;color:#718096">لا توجد مستندات</td></tr>') + '</tbody></table>';
+      (docs.map((d) => '<tr><td>' + esc(d.num || (d.draft ? 'مسودة' : '')) + '</td><td>' + esc(d.daily ? 'تقرير يومي' : TYPES[d.type] || d.type || '') + '</td><td>' + esc(d.date || '') + '</td><td>' + esc(d.custName || '') + '</td><td>' + esc(d.coName || '') + '</td><td>' + esc(d.grand != null ? money(String(d.grand).replace(/[^0-9.\-]/g, '')) + ' ' + ctry(a.country).curEn : '') + '</td></tr>').join('') || '<tr><td colspan="6" style="text-align:center;color:#718096">لا توجد مستندات</td></tr>') + '</tbody></table>';
     else if (detail.tab === 'cust') content = '<table class="cl-table"><thead><tr><th>العميل</th><th>الرقم الضريبي</th><th>الجوال</th><th>العنوان</th></tr></thead><tbody>' +
       (cus.map((c) => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.vat || '') + '</td><td>' + esc(c.phone || '') + '</td><td>' + esc(c.addr || '') + '</td></tr>').join('') || '<tr><td colspan="4" style="text-align:center;color:#718096">لا يوجد عملاء</td></tr>') + '</tbody></table>';
     else content = '<table class="cl-table"><thead><tr><th>الشركة</th><th>الرقم الضريبي</th><th>السجل التجاري</th><th>الجوال</th></tr></thead><tbody>' +
