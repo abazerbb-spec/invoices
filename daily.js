@@ -88,7 +88,7 @@
       (tiles ? '<div style="display:flex;gap:12px;margin-top:14px">' + tiles + '</div>' : '') +
       sec(t('الأعمال المنجزة اليوم', 'Work done today'), r.done, 1) + sec(t('المواد والمعدات المستخدمة', 'Materials and equipment used'), r.mats) + sec(t('المعوقات والملاحظات', 'Issues and notes'), r.issues) + sec(t('خطة الغد', 'Plan for tomorrow'), r.next) +
       (n ? '<div style="margin-top:16px;font-size:13px;color:#6b7280">' + t('مرفق مع التقرير صور الموقع، وعددها ', 'Site photos attached to this report: ') + n + '</div>' : '') +
-      '<div style="margin-top:auto;padding-top:30px"><div style="display:flex;gap:60px">' + sign(t('معد التقرير', 'Prepared by'), r.by, d.coSigData) + sign(t('اعتماد العميل / الاستشاري', 'Customer / consultant approval'), '') + '</div>' +
+      '<div style="margin-top:auto;padding-top:30px"><div style="display:flex;gap:36px;align-items:center">' + sign(t('معد التقرير', 'Prepared by'), r.by, d.coSigData) + Stamp.small(d, en) + sign(t('اعتماد العميل / الاستشاري', 'Customer / consultant approval'), '') + '</div>' +
       (foot ? '<div style="margin-top:20px;border-top:1px solid #d9dee5;padding-top:8px;text-align:center;font-size:11.5px;line-height:1.8;color:#6b7280">' + foot + '</div>' : '') + '</div></div></div>';
   }
   // صفحات الصور بعد التقرير: 6 صور في الصفحة، والصورة تظهر كاملة بدون قص

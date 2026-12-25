@@ -5,7 +5,7 @@
    ===================================================================== */
 (function () {
   'use strict';
-  /* global documents, companies, customers, custom, DOC_TYPES, TPL_PALETTES, qrcode, viewDocId:writable,
+  /* global documents, companies, customers, custom, DOC_TYPES, TPL_PALETTES, Stamp, viewDocId:writable,
      buildDocHTML:writable, editDoc:writable, renderPipe:writable, renderList:writable, delDoc:writable, nav:writable */
   const T = (a, e) => I18N.T(a, e), $ = (id) => document.getElementById(id), E = (s) => esc(s), N = (v) => '<bdi dir="ltr">' + fmtNum(v) + '</bdi>';
   const by = (id) => documents.find((x) => x.id === id), num = (id) => parseFloat($(id).value) || 0, r2 = (x) => { const k = Math.pow(10, DEC); return Math.round((x + Number.EPSILON) * k) / k; };
@@ -31,20 +31,10 @@
     return (en ? [k[2] + ' ' + d.num, 'From: ' + s(d.coNameEn || d.coName), 'To: ' + s(d.custName), 'Quotation: ' + c.qnum, 'Amount due: ' + fmtNum(c.due) + ' ' + CUR_EN, 'Date: ' + dmy(d.date)]
       : [k[0] + ' ' + d.num, 'من: ' + s(d.coName), 'إلى: ' + s(d.custName), 'عرض السعر: ' + c.qnum, 'المبلغ المستحق: ' + fmtNum(c.due) + ' ' + CUR, 'التاريخ: ' + dmy(d.date)]).join('\n');
   }
-  // صورة جاهزة داخل الخطاب، فتظهر في العرض والطباعة والـ PDF بنفس الشكل
-  function qrImg(d, en) {
-    try {
-      qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, 'L'); q.addData(qrText(d, en), 'Byte'); q.make();
-      const n = q.getModuleCount(), z = 8, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n * z; x.fillStyle = '#fff'; x.fillRect(0, 0, n * z, n * z); x.fillStyle = '#000';
-      for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.isDark(r, i)) x.fillRect(i * z, r * z, z, z);
-      return '<img alt="QR" src="' + c.toDataURL('image/png') + '" style="width:126px;height:126px;display:block">';
-    } catch (e) { console.error(e); return ''; }
-  }
-
   function html(d, L) {
     const en = L === 'en', c = d.claim, k = kindOf(c), cu = custom[d.coName] || {}, h = cu.hide || {}, p = TPL_PALETTES.find((x) => x.id === (d.palette || 1)) || TPL_PALETTES[0];
     const C1 = cu.c1 || p.c1, C2 = cu.c1 ? cu.c2 || cu.c1 : p.c2, cur = en ? CUR_EN : CUR, rest = r2(c.total - c.paid - c.due), t = (a, e) => (en ? e : a), nm = t(d.coName, d.coNameEn || d.coName);
-    const part = t(k[1], k[3][0].toUpperCase() + k[3].slice(1)), P = (v) => ' <bdi dir="ltr">(' + pct(v, c.total) + '%)</bdi>', qr = qrImg(d, en);
+    const part = t(k[1], k[3][0].toUpperCase() + k[3].slice(1)), P = (v) => ' <bdi dir="ltr">(' + pct(v, c.total) + '%)</bdi>', qr = Stamp.img(qrText(d, en), 126);
     const row = (a, v, b) => '<tr' + (b ? ' style="font-weight:800;color:' + C1 + '"' : '') + '><td style="padding:10px 14px;border:1px solid #d9dee5">' + a + '</td><td style="padding:10px 14px;border:1px solid #d9dee5;text-align:center;white-space:nowrap">' + N(v) + ' ' + E(cur) + '</td></tr>';
     const meta = (a, v) => '<div><span style="color:#6b7280">' + a + ':</span> <b><bdi>' + E(v) + '</bdi></b></div>';
     const reg = [!h.cr && d.coCr && t('السجل التجاري: ', 'CR: ') + E(d.coCr), d.coVat && t('الرقم الضريبي: ', 'VAT No.: ') + E(d.coVat)].filter(Boolean).join(' &nbsp;|&nbsp; ');

@@ -14,8 +14,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=48"></script>
-<script src="i18n.js?v=48"></script>
+<script src="config.js?v=49"></script>
+<script src="i18n.js?v=49"></script>
 <style>#cl-screen{position:fixed;inset:0;z-index:10000;background:linear-gradient(135deg,#0a5540 0%,#1D9E75 100%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .cl-card{background:#fff;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:28px 24px;width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:10px}
 .cl-card h2{font-size:19px;color:#0F6E56;margin-bottom:4px}
@@ -1191,7 +1191,7 @@ let currentLang=I18N.lang;
 let docLang=I18N.lang;
 const T={
   ar:{invoiceDoc:INV_LABEL,quotationDoc:'عرض سعر',receiptDoc:'إيصال استلام نقدية',deliveryDoc:'مذكرة تسليم',contractDoc:'عقد',
-      invoiceNum:'رقم الفاتورة',quotationNum:'رقم العرض',receiptNum:'رقم الإيصال',deliveryNum:'رقم المذكرة',contractNum:'رقم العقد',
+      invoiceNum:'رقم الفاتورة',quotationNum:'رقم العرض',receiptNum:'رقم الإيصال',deliveryNum:'رقم المذكرة',contractNum:'رقم العقد',faultNum:'رقم التقرير',creditNum:'رقم الإشعار',
       date:'التاريخ',due:'الاستحقاق',amountDue:'المبلغ المستحق',billTo:'بيانات العميل',from:'بيانات المورد',
       description:'الوصف',qty:'الكمية',unitPrice:'سعر الوحدة',taxable:'المبلغ الخاضع',vat15:'ضريبة '+VATP+'%',total:'الإجمالي',
       subtotal:'المجموع الفرعي',discount:'خصم',vatTotal:'ضريبة القيمة المضافة '+VATP+'%',grandTotal:'💰 الإجمالي الكلي',totalAmount:'💰 المبلغ الإجمالي',
@@ -1202,7 +1202,7 @@ const T={
       cntStart:'تاريخ بدء العقد',cntEnd:'تاريخ انتهاء العقد',cntSubject:'موضوع العقد',cntTerms:'البنود والشروط',
       received:'تم الاستلام بالكامل',cntParty1:'الطرف الأول (المورد)',cntParty2:'الطرف الثاني (العميل)'},
   en:{invoiceDoc:INV_LABEL_EN,quotationDoc:'Quotation',receiptDoc:'Cash Receipt',deliveryDoc:'Delivery Note',contractDoc:'Contract',
-      invoiceNum:'Invoice No.',quotationNum:'Quotation No.',receiptNum:'Receipt No.',deliveryNum:'Delivery Note No.',contractNum:'Contract No.',
+      invoiceNum:'Invoice No.',quotationNum:'Quotation No.',receiptNum:'Receipt No.',deliveryNum:'Delivery Note No.',contractNum:'Contract No.',faultNum:'Report No.',creditNum:'Credit Note No.',
       date:'Date',due:'Due Date',amountDue:'Amount Due',billTo:'Bill To',from:'From',
       description:'Description',qty:'Qty',unitPrice:'Unit Price',taxable:'Taxable',vat15:'VAT '+VATP+'%',total:'Total',
       subtotal:'Subtotal',discount:'Discount',vatTotal:'VAT '+VATP+'%',grandTotal:'💰 Grand Total',totalAmount:'💰 Total Amount',
@@ -1423,7 +1423,7 @@ function viewDoc(id){
   const qrId='qr-'+(Date.now());
   document.getElementById('doc-preview').innerHTML=buildDocHTML(d,d.template||d.design||1,L,qrId);
   openModal('view-modal');
-  if(d.type==='invoice'||d.type==='receipt'){
+  if(HAS_QR&&['invoice','receipt','credit'].includes(d.type)){
     setTimeout(()=>{const el=document.getElementById(qrId);if(el&&window.QRCode){el.innerHTML='';try{mzQR(el,{text:buildZatcaQR(d),width:88,height:88,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}},300);
   }
 }
@@ -1497,8 +1497,8 @@ function buildDocHTML(d,tplId,L,qrId){
     <div style="display:flex;justify-content:space-between;background:${CGRAD};color:#fff;border-radius:8px;padding:11px 12px;margin-top:6px;font-weight:800;font-size:16px"><span>${hasVatCols?td('grandTotal',L):td('totalAmount',L)}</span><span dir="ltr">${fmtNum(d.grand)} ${td('sar',L)}</span></div>`;
 
   const notesHtml=d.notes?`<div style="margin-top:14px;padding:12px 14px;background:${C3};border-radius:8px;font-size:13px;border-inline-start:3px solid ${C2}"><strong>${td('notes',L)}:</strong> ${d.notes}</div>`:'';
-  const isQrType=HAS_QR&&(d.type==='invoice'||d.type==='receipt');
-  const qrHtml=isQrType?`<div class="t-qr-footer" style="border-top:1px solid ${C3};padding-top:14px;margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div id="${qrId}"></div><div style="font-size:10px;color:#a0aec0;flex:1;line-height:1.7">${td('zatcaNote',L)}</div></div>`:'';
+  const isQrType=HAS_QR&&(d.type==='invoice'||d.type==='receipt'||d.type==='credit'); // غيرها عليه باركود ببيانات المستند، ماعدا عروض الأسعار
+  const qrHtml=isQrType?`<div class="t-qr-footer" style="border-top:1px solid ${C3};padding-top:14px;margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div id="${qrId}"></div><div style="font-size:10px;color:#a0aec0;flex:1;line-height:1.7">${td('zatcaNote',L)}</div></div>`:Stamp.doc(d,L);
   const footerHtml=d.coFooter?`<div style="font-size:11px;color:#718096;margin-top:12px;text-align:center;border-top:1px solid ${C3};padding-top:10px;line-height:1.8">${d.coFooter}</div>`:'';
 
   // Extra blocks per type (receipt/delivery/contract/fault)
@@ -2383,7 +2383,7 @@ function stHtml(x){const c=x.cust,td='padding:7px 8px;border-bottom:1px solid #e
  return `<div dir="${I18N.T('rtl','ltr')}" style="font-family:'Segoe UI',Tahoma,Arial"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0F6E56;padding-bottom:10px;margin-bottom:12px"><div style="display:flex;gap:10px;align-items:center">${x.co.logoData?`<img src="${x.co.logoData}" style="max-height:54px">`:''}<div><b style="font-size:17px">${esc(I18N.en&&x.co.nameEn||x.co.nameAr)}</b><div style="font-size:11px;color:#718096">VAT ${esc(x.co.vat)} · ${esc(x.co.phone)}</div></div></div><div style="text-align:end"><b style="font-size:20px;color:#0F6E56">كشف حساب</b><div style="font-size:11px;color:#718096">من ${x.f} إلى ${x.t}</div></div></div>
  <div style="background:#f7fafc;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;line-height:1.9"><b style="font-size:14px">${esc(c.name)}</b><br>${c.vat?'الرقم الضريبي: '+esc(c.vat)+' · ':''}${c.phone?'📱 '+esc(c.phone)+' · ':''}${c.email?'✉️ '+esc(c.email)+' · ':''}${c.addr?'📍 '+esc(c.addr):''}${c.notes?'<br>ملاحظات: '+esc(c.notes):''}</div>
  <table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">التاريخ</th><th style="${th}">البيان</th><th style="${th}">الرقم</th><th style="${th}">مدين</th><th style="${th}">دائن</th><th style="${th}">الرصيد</th></tr></thead><tbody>${x.rows.map(r=>`<tr><td style="${td}">${r.d.date}</td><td style="${td}">${({invoice:'فاتورة ضريبية',receipt:'إيصال استلام',credit:'إشعار دائن',opening:'رصيد سابق (افتتاحي)'})[r.d.type]}</td><td style="${td}"><b>${esc(r.d.num)}</b></td><td style="${td}">${r.dr?fmtNum(r.dr):'—'}</td><td style="${td};color:#1D9E75">${r.cr?fmtNum(r.cr):'—'}</td><td style="${td};font-weight:700">${fmtNum(r.bal)}</td></tr>`).join('')||`<tr><td colspan="6" style="${td};text-align:center">لا توجد حركات في هذه الفترة</td></tr>`}</tbody></table>
- <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><div style="flex:1;background:#f7fafc;border-radius:10px;padding:10px;text-align:center"><small>إجمالي الفواتير</small><br><b>${fmtNum(di)}</b></div><div style="flex:1;background:#f7fafc;border-radius:10px;padding:10px;text-align:center"><small>إجمالي المدفوع</small><br><b>${fmtNum(dc)}</b></div><div style="flex:1;background:#0F6E56;color:#fff;border-radius:10px;padding:10px;text-align:center"><small>الرصيد المستحق</small><br><b style="font-size:17px">${fmtNum(x.bal)}</b></div></div></div>`}
+ <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><div style="flex:1;background:#f7fafc;border-radius:10px;padding:10px;text-align:center"><small>إجمالي الفواتير</small><br><b>${fmtNum(di)}</b></div><div style="flex:1;background:#f7fafc;border-radius:10px;padding:10px;text-align:center"><small>إجمالي المدفوع</small><br><b>${fmtNum(dc)}</b></div><div style="flex:1;background:#0F6E56;color:#fff;border-radius:10px;padding:10px;text-align:center"><small>الرصيد المستحق</small><br><b style="font-size:17px">${fmtNum(x.bal)}</b></div></div>${Stamp.sheet(I18N.T('كشف حساب','Account statement'),[[I18N.T('من','From'),I18N.en&&x.co.nameEn||x.co.nameAr],[I18N.T('العميل','Customer'),c.name],[I18N.T('الفترة','Period'),x.f+' / '+x.t],[I18N.T('الرصيد المستحق','Balance due'),fmtNum(x.bal)+' '+I18N.T(CUR,CUR_EN)]])}</div>`}
 function stBuild(){const x=stData();_stRows=x;const o=document.getElementById('st-out');o.style.display='block';o.innerHTML=stHtml(x)}
 function stPrint(){const x=stData(),w=window.open('','_blank','width=900,height=700');if(!w){alert('اسمح بالنوافذ المنبثقة');return}w.document.open();w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>كشف حساب ${esc(x.cu)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;padding:14px}@page{size:A4;margin:12mm}</style></head><body>${stHtml(x)}</body></html>`);w.document.close();I18N.win(w);w.focus();setTimeout(()=>w.print(),600)}
 function stCsv(){const x=stData(),r=[['التاريخ','النوع','الرقم','مدين','دائن','الرصيد'],...x.rows.map(q=>[q.d.date,q.d.type,q.d.num,q.dr,q.cr,q.bal.toFixed(2)])].map(a=>a.join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+r],{type:'text/csv'}));a.download='statement-'+x.cu+'.csv';a.click()}
@@ -2543,7 +2543,7 @@ async function makePdfBlob(d){
  const wrap=document.createElement('div');wrap.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1px;overflow:hidden';wrap.setAttribute('translate','no');const box=document.createElement('div');box.style.cssText='width:794px;box-sizing:border-box;background:#fff';box.innerHTML=buildDocHTML(d,d.template||1,docLang,'qwa'+d.id);wrap.appendChild(box);document.body.appendChild(wrap);
  const qe=document.getElementById('qwa'+d.id);if(qe&&window.QRCode&&(HAS_QR&&(d.type==='invoice'||d.type==='receipt'||d.type==='credit'))){qe.innerHTML='';try{mzQR(qe,{text:buildZatcaQR(d),width:88,height:88,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
  await new Promise(r=>setTimeout(r,900));if(document.fonts&&document.fonts.ready)await document.fonts.ready;
- const cv=await mzSnap(box);wrap.remove();
+ Stamp.fit(box,/data-full/.test(box.innerHTML)?1257:1280);const cv=await mzSnap(box);wrap.remove();
  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),img=cv.toDataURL('image/jpeg',.92),W=210,H=297,m=/data-full/.test(box.innerHTML)?0:6,iw=W-2*m,ih=cv.height*iw/cv.width,ph=H-2*m;
  if(ih<=ph*1.12){const k=ih>ph?ph/ih:1;pdf.addImage(img,'JPEG',(W-iw*k)/2,m,iw*k,ih*k)}
  else{const fw=W,fh=cv.height*W/cv.width,n=Math.ceil(fh/H);for(let i=0;i<n;i++){if(i)pdf.addPage();pdf.addImage(img,'JPEG',0,-i*H,fw,fh)}}
@@ -2863,7 +2863,7 @@ function rpHtml(x,pr){const td='padding:7px 9px;border-bottom:1px solid #e2e8f0;
  <div style="${box}"><b style="font-size:14px">👥 أعلى العملاء</b>${x.cust.length?`<table style="width:100%;border-collapse:collapse;margin-top:6px">${x.cust.map(([n,s],i)=>`<tr><td style="${td}">${i+1}. ${esc(n)}</td><td style="${td};text-align:left"><b>${fmtNum(s)}</b></td></tr>`).join('')}</table>`:'<div style="color:#a0aec0;font-size:12px;margin-top:8px">لا توجد فواتير في الفترة</div>'}</div>
  <div style="${box}"><b style="font-size:14px">📦 أكثر الأصناف مبيعاً</b>${x.items.length?`<table style="width:100%;border-collapse:collapse;margin-top:6px">${x.items.map(([n,o],i)=>`<tr><td style="${td}">${i+1}. ${esc(n)}<span style="color:#a0aec0"> × ${+o.q.toFixed(2)}</span></td><td style="${td};text-align:left"><b>${fmtNum(o.v)}</b></td></tr>`).join('')}</table>`:'<div style="color:#a0aec0;font-size:12px;margin-top:8px">لا توجد أصناف في الفترة</div>'}</div>
  <div style="${box}"><b style="font-size:14px">📄 عروض الأسعار</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;font-size:12px"><div>العدد: <b>${x.qs.n}</b></div><div>القيمة: <b>${fmtNum(x.qs.val)}</b></div><div style="color:#1D9E75">✅ مقبول: <b>${x.qs.acc}</b></div><div style="color:#E24B4A">❌ مرفوض: <b>${x.qs.rej}</b></div><div style="color:#BA7517">⏳ قيد الانتظار: <b>${x.qs.pen}</b></div><div>نسبة القبول: <b>${x.qs.acc+x.qs.rej?Math.round(x.qs.acc/(x.qs.acc+x.qs.rej)*100)+'%':'—'}</b></div></div></div></div>
- <div style="${box}"><b style="font-size:14px">💳 المستحقات غير المسددة (${x.ar.length}) · ${fmtNum(x.ar.reduce((a,r)=>a+r.rest,0))} ${CUR}</b>${x.ar.length?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="${th}">العميل</th><th style="${th}">الفاتورة</th><th style="${th}">التاريخ</th><th style="${th}">المتبقي</th><th style="${th}">التأخير</th></tr></thead><tbody>${x.ar.map(r=>`<tr${pr?'':` onclick="viewDoc(${r.d.id})" style="cursor:pointer"`}><td style="${td}">${esc(r.d.custName)}${x.co?'':`<div style="font-size:10px;color:#a0aec0">${esc(r.d.coName)}</div>`}</td><td style="${td}">${esc(r.d.num)}</td><td style="${td}">${r.d.date}</td><td style="${td}"><b>${fmtNum(r.rest)}</b></td><td style="${td};color:${r.days>60?'#E24B4A':r.days>0?'#BA7517':'#1D9E75'}">${r.days>0?r.days+' يوم':'لم يستحق'}</td></tr>`).join('')}</tbody></table></div>`:'<div style="color:#1D9E75;font-size:12px;margin-top:8px">✅ لا توجد مستحقات مفتوحة</div>'}</div></div>`}
+ <div style="${box}"><b style="font-size:14px">💳 المستحقات غير المسددة (${x.ar.length}) · ${fmtNum(x.ar.reduce((a,r)=>a+r.rest,0))} ${CUR}</b>${x.ar.length?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="${th}">العميل</th><th style="${th}">الفاتورة</th><th style="${th}">التاريخ</th><th style="${th}">المتبقي</th><th style="${th}">التأخير</th></tr></thead><tbody>${x.ar.map(r=>`<tr${pr?'':` onclick="viewDoc(${r.d.id})" style="cursor:pointer"`}><td style="${td}">${esc(r.d.custName)}${x.co?'':`<div style="font-size:10px;color:#a0aec0">${esc(r.d.coName)}</div>`}</td><td style="${td}">${esc(r.d.num)}</td><td style="${td}">${r.d.date}</td><td style="${td}"><b>${fmtNum(r.rest)}</b></td><td style="${td};color:${r.days>60?'#E24B4A':r.days>0?'#BA7517':'#1D9E75'}">${r.days>0?r.days+' يوم':'لم يستحق'}</td></tr>`).join('')}</tbody></table></div>`:'<div style="color:#1D9E75;font-size:12px;margin-top:8px">✅ لا توجد مستحقات مفتوحة</div>'}</div>${pr?Stamp.sheet(I18N.T('تقرير الضريبة والمبيعات','Tax and sales report'),[[I18N.T('الشركة','Company'),coObj?I18N.en&&coObj.nameEn||coObj.nameAr:I18N.T('كل الشركات','All companies')],[I18N.T('الفترة','Period'),x.f+' / '+x.t],[I18N.T('المبيعات قبل الضريبة','Sales before tax'),fmtNum(v.nTax)+' '+I18N.T(CUR,CUR_EN)]]):''}</div>`}
 function rpBuild(){const o=document.getElementById('rp-out');if(!o)return;if(!companies.length){o.innerHTML='<div class="card" style="color:var(--text2)">أضف شركة أولاً من صفحة الشركات.</div>';return}o.innerHTML=rpHtml(rpData(),false)}
 function rpPrint(){const x=rpData(),w=window.open('','_blank','width=900,height=700');if(!w){alert('اسمح بالنوافذ المنبثقة');return}w.document.open();w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>تقرير ${esc(x.co||'كل الشركات')} ${x.f} - ${x.t}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;padding:14px;background:#fff}@page{size:A4;margin:10mm}</style></head><body>${rpHtml(x,true)}<script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close();I18N.win(w)}
 function rpCsv(){const x=rpData(),v=x.vat,rows=[['تقرير',x.co||'كل الشركات',x.f,x.t],[],['ملخص الضريبة','المبلغ','التعديلات','الضريبة'],['المبيعات '+VATP+'%',v.sTax,-v.cTax,v.nVat],[],['الشهر','المبيعات قبل الضريبة'],...x.ms.map(m=>[m.k,m.v]),[],['المستحقات','الفاتورة','التاريخ','المتبقي','أيام التأخير','الشركة'],...x.ar.map(r=>[r.d.custName,r.d.num,r.d.date,r.rest,r.days,r.d.coName])];
@@ -2957,7 +2957,7 @@ const _pdf36=makePdfBlob;makePdfBlob=async function(d){const pg=qimgPages(d,docL
  const parts=[buildDocHTML(d,d.template||1,docLang,'qwa'+d.id),...pg.map(h=>`<div style="padding:24px 38px">${h}</div>`)];
  for(let i=0;i<parts.length;i++){const wrap=document.createElement('div');wrap.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1px;overflow:hidden';wrap.setAttribute('translate','no');const box=document.createElement('div');box.style.cssText='width:794px;box-sizing:border-box;background:#fff';box.innerHTML=parts[i];wrap.appendChild(box);document.body.appendChild(wrap);
   await new Promise(r=>setTimeout(r,i?400:900));if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-  const m=/data-full/.test(parts[i])?0:6,ph=H-2*m;const cv=await mzSnap(box);wrap.remove();const img=cv.toDataURL('image/jpeg',.9),iw=W-2*m,ih=cv.height*iw/cv.width;
+  const m=/data-full/.test(parts[i])?0:6,ph=H-2*m;Stamp.fit(box,m?1280:1257);const cv=await mzSnap(box);wrap.remove();const img=cv.toDataURL('image/jpeg',.9),iw=W-2*m,ih=cv.height*iw/cv.width;
   if(i)pdf.addPage();
   if(ih<=ph*1.12){const k=ih>ph?ph/ih:1;pdf.addImage(img,'JPEG',(W-iw*k)/2,m,iw*k,ih*k)}
   else{const fh=cv.height*W/cv.width,n=Math.ceil(fh/H);for(let j=0;j<n;j++){if(j)pdf.addPage();pdf.addImage(img,'JPEG',0,-j*H,W,fh)}}}
@@ -3075,7 +3075,7 @@ SKIN[17]=c=>{const{d,cfg,isEn}=c,V=cfg.hasVat,inv=d.type==='invoice',B='1px soli
  <div style="display:flex;align-items:flex-start;gap:16px;min-height:259px;padding-bottom:20px;box-sizing:border-box">
   ${d.coLogoData?`<img src="${d.coLogoData}" alt="" style="width:175px;height:98px;object-fit:contain;object-position:top ${isEn?'left':'right'};flex:none">`:''}
   <div style="flex:1;min-width:0;line-height:17px;padding-top:1px"><div style="font-size:16px;line-height:22px;font-weight:700">${esc(isEn&&d.coNameEn?d.coNameEn:d.coName)}</div>${co.map(x=>`<div>${x}</div>`).join('')}</div>
-  <div dir="${isEn?'rtl':'ltr'}" style="flex:none;max-width:300px;text-align:${isEn?'right':'left'}"><div style="font-size:22px;line-height:27px;font-weight:700">${isEn?ttl[1]+'<br>'+ttl[0]:ttl[0]+'<br>'+ttl[1]}</div>${c.qrHtml?`<div id="@@QR@@" data-qs="146" style="width:146px;height:146px;margin-top:10px;${isEn?'margin-left:auto':''}"></div>`:''}</div>
+  <div dir="${isEn?'rtl':'ltr'}" style="flex:none;max-width:300px;text-align:${isEn?'right':'left'}"><div style="font-size:22px;line-height:27px;font-weight:700">${isEn?ttl[1]+'<br>'+ttl[0]:ttl[0]+'<br>'+ttl[1]}</div>${c.qrHtml?`<div ${/mz-dqr/.test(c.qrHtml)?'':'id="@@QR@@" data-qs="146"'} style="width:146px;height:146px;margin-top:10px;${isEn?'margin-left:auto':''}">${/mz-dqr/.test(c.qrHtml)?Stamp.img(Stamp.docText(d,isEn),146):''}</div>`:''}</div>
  </div>
  <div style="box-sizing:content-box;height:1px;border-top:${B};border-bottom:${B}"></div>
  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:26px 0 35px">
@@ -3240,7 +3240,7 @@ async function colPdf(i,mode){const x=window.__debt[i];if(!x)return;const job=wa
  try{if(!window.htmlToImage)await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js','https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js']);
   if(!window.jspdf)await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']);
   const wrap=document.createElement('div');wrap.style.cssText='position:fixed;left:-10000px;top:0;width:794px';const box=document.createElement('div');box.style.cssText='width:794px;padding:34px;box-sizing:border-box;background:#fff';box.innerHTML=stHtml(colStData(x));wrap.appendChild(box);document.body.appendChild(wrap);
-  await new Promise(r=>setTimeout(r,500));const cv=await mzSnap(box);wrap.remove();if(job!==window.__waN)return;
+  await new Promise(r=>setTimeout(r,500));Stamp.fit(box,1145);const cv=await mzSnap(box);wrap.remove();if(job!==window.__waN)return;
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,H=297,img=cv.toDataURL('image/jpeg',.9),fh=cv.height*W/cv.width,n=Math.ceil(fh/H-0.02);
   for(let j=0;j<Math.max(1,n);j++){if(j)pdf.addPage();pdf.addImage(img,'JPEG',0,-j*H,W,fh)}
   const f=new File([pdf.output('blob')],'كشف-حساب-'+x.name.replace(/[\\/:*?"<>|]/g,'')+'.pdf',{type:'application/pdf'});window.__waFile=f;window.__waMsg=(document.getElementById('col-msg')||{}).value||colMsg(x);
@@ -3374,18 +3374,19 @@ Daily.init();
  <div class="modal-head"><h2 id="cf-title">📂 ملف العميل</h2><button class="close-btn" onclick="closeModal('cf-modal')">✕</button></div>
  <div id="cf-body"></div></div></div>
 
-<script src="mizan-auth.js?v=48"></script>
+<script src="mizan-auth.js?v=49"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
-<script src="countries.js?v=48"></script>
-<script src="guide.js?v=48"></script>
-<script src="offers.js?v=48"></script>
-<script src="ledger.js?v=48"></script>
-<script src="qr.js?v=48"></script>
-<script src="claims.js?v=48"></script>
-<script src="daily.js?v=48"></script>
-<script src="sync.js?v=48"></script>
-<script src="team.js?v=48"></script>
-<script src="cloud.js?v=48"></script>
+<script src="countries.js?v=49"></script>
+<script src="guide.js?v=49"></script>
+<script src="offers.js?v=49"></script>
+<script src="ledger.js?v=49"></script>
+<script src="qr.js?v=49"></script>
+<script src="stamp.js?v=49"></script>
+<script src="claims.js?v=49"></script>
+<script src="daily.js?v=49"></script>
+<script src="sync.js?v=49"></script>
+<script src="team.js?v=49"></script>
+<script src="cloud.js?v=49"></script>
 <script>Cloud._start()</script>
 </body>
 </html>
