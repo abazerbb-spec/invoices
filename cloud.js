@@ -374,6 +374,7 @@
     S.setItem = function (k, v) {
       if (MEM && this === localStorage && isAppKey(k)) {
         lsSet(k, v);
+        if (!support() && navigator.userActivation && navigator.userActivation.isActive) toast('👁️ ' + I18N.T('ده عرض فقط، والتعديل ما بيتحفظ. اضغط "عدّل في حسابه" تحت، وبعدها عدّل.', 'This is view only, so changes are not saved. Press "Edit their account" below first.'));
         if (support()) { if (Sync.shared(k)) Sync.changed(k); else savePref(k); }
         return;
       }
@@ -530,7 +531,7 @@
     if (!member() && !status.is_admin && !viewMode && !offered && left <= 5) banner('⏳ متبقي ' + left + ' يوم على انتهاء ' + ((status.settings ? !status.subscribed_at : daysSinceCreate() <= (C.TRIAL_DAYS || 15)) ? 'الفترة التجريبية' : 'الاشتراك') + '. تواصل مع ' + esc(C.PROVIDER_NAME || 'مزود الخدمة') + ' للتجديد.', '#FFF8E6', '#8a5a00');
     if (viewMode && viewMode.demo) banner('أنت في وضع التجربة ببيانات نموذجية، وأي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitDemo(\'signup\')">أنشئ حسابك مجاناً</button> <button class="cl-btn cl-sm cl-sec" onclick="Cloud.exitDemo(\'login\')">تسجيل الدخول</button>', '#fff7e6', '#7a4b00');
     else if (support()) banner('<span translate="no">🛠️ ' + I18N.T('إنت داخل حساب <b>' + esc(viewMode.name || viewMode.email) + '</b> كدعم فني. أي تعديل بيتحفظ في حسابه طوالي.', 'You are inside <b>' + esc(viewMode.name || viewMode.email) + '</b> as support. Every change is saved to their account.') + ' <button class="cl-btn cl-sm" onclick="Cloud.exitView()">' + I18N.T('خلصت، رجوع لحسابي', 'Done, back to my account') + '</button></span>', '#FDE8E8', '#9b1c1c');
-    else if (viewMode) banner('👁️ تشاهد حساب <b>' + esc(viewMode.email) + '</b> للعرض فقط — أي تعديل هنا لن يُحفظ. <button class="cl-btn cl-sm" onclick="Cloud.exitView()">رجوع لحسابي</button>', '#F3E8FF', '#6b21a8');
+    else if (viewMode) banner('👁️ تشاهد حساب <b>' + esc(viewMode.email) + '</b> للعرض فقط — أي تعديل هنا لن يُحفظ. ' + (viewMode.admin ? '' : '<button class="cl-btn cl-sm" translate="no" onclick="Cloud._toEdit()">🛠️ ' + I18N.T('عدّل في حسابه', 'Edit their account') + '</button> ') + '<button class="cl-btn cl-sm" onclick="Cloud.exitView()">رجوع لحسابي</button>', '#F3E8FF', '#6b21a8');
     const ind = $('sb-indicator'); if (ind) ind.style.display = 'none';
   }
   function banner(html, bg, color) {
@@ -632,7 +633,7 @@
         return '<tr><td><b>' + esc(a.full_name || '—') + '</b>' + (a.same_device ? ' <span class="cl-dup" title="نفس الجهاز مسجّل في حسابات أخرى">⚠️ مكرر؟ (' + a.same_device + ')</span>' : '') + '<br><small>' + esc(a.email) + '</small></td><td>' + ctry(a.country).f + ' ' + ctry(a.country).n + '</td><td>' + esc(a.phone || '—') + '<br><small>' + esc(a.company || '') + '</small></td>' +
           '<td>' + fmtDate(a.created_at) + '</td><td><span style="color:' + st[2] + ';font-weight:700">' + st[1] + '</span><br><small>' + Offers.offerText(a) + '</small></td><td>' + (a.is_admin ? '—' : fmtDate(a.expires_at)) + '</td>' +
           '<td>' + a.docs_count + '</td><td>' + a.invoices_count + '<br><small>' + money(a.invoices_total) + '</small></td><td>' + fmtDate(a.last_seen) + '</td>' +
-          '<td style="white-space:nowrap"><button class="cl-btn cl-sm" onclick="Cloud._d(\'' + a.id + '\')">تفاصيل وتجديد</button>' + (a.is_admin || !remindLink(a) ? '' : status.settings ? ' <button class="cl-btn cl-sm cl-wa" title="رسالة واتساب" onclick="Offers.compose(\'' + a.id + '\')">💬</button>' : ' <a class="cl-btn cl-sm cl-wa" target="_blank" title="تذكير بالواتساب" href="' + esc(remindLink(a)) + '">💬</a>') + '</td></tr>';
+          '<td style="white-space:nowrap"><button class="cl-btn cl-sm" onclick="Cloud._d(\'' + a.id + '\')">تفاصيل وتجديد</button>' + (a.is_admin ? '' : ' <button class="cl-btn cl-sm cl-sec" translate="no" onclick="Cloud._in(\'' + a.id + '\')">🛠️ ' + I18N.T('ادخل وعدّل', 'Open and edit') + '</button>') + (a.is_admin || !remindLink(a) ? '' : status.settings ? ' <button class="cl-btn cl-sm cl-wa" title="رسالة واتساب" onclick="Offers.compose(\'' + a.id + '\')">💬</button>' : ' <a class="cl-btn cl-sm cl-wa" target="_blank" title="تذكير بالواتساب" href="' + esc(remindLink(a)) + '">💬</a>') + '</td></tr>';
       }).join('') || '<tr><td colspan="10" style="text-align:center;padding:20px;color:#718096">لا توجد حسابات</td></tr>') +
       '</tbody></table></div>';
     const s = $('cl-asearch'); if (s && aSearch) { s.focus(); s.setSelectionRange(aSearch.length, aSearch.length); }
@@ -716,9 +717,10 @@
   async function viewAccount(edit) {
     const a = detail.a;
     if (support()) { await flush(); await prefQ; if (!leaveOk()) return; } else await flush();
-    sessionStorage.setItem('cloud_view', JSON.stringify({ id: a.id, email: a.email, name: a.full_name || a.company || '', country: a.country, edit: !!edit }));
+    sessionStorage.setItem('cloud_view', JSON.stringify({ id: a.id, email: a.email, name: a.full_name || a.company || '', country: a.country, admin: a.is_admin, edit: !!edit && !a.is_admin }));
     location.reload();
   }
+  function toEdit() { sessionStorage.setItem('cloud_view', JSON.stringify({ ...viewMode, edit: true })); location.reload(); }
   async function exitView() {
     if (support() && appStarted) { await flush(); await prefQ; if (!leaveOk()) return; }
     sessionStorage.removeItem('cloud_view'); location.reload();
@@ -778,7 +780,7 @@
 
   /* ---------------- البداية ---------------- */
   window.Cloud = {
-    auth: showAuth, demo: startDemo, exitDemo, login, signup, forgot, setPass, logout, account: showAccount, admin: openAdmin, exitView, myPass, _mps: myPassSave, _pw: newPass, _pws: newPassSave,
+    auth: showAuth, demo: startDemo, exitDemo, login, signup, forgot, setPass, logout, account: showAccount, admin: openAdmin, exitView, myPass, _mps: myPassSave, _toEdit: toEdit, _in: (id) => { detail = { a: accounts.find((x) => x.id === id) }; viewAccount(1); }, _update: update, _pw: newPass, _pws: newPassSave,
     _f: (k) => { aFilter = k; renderAdmin(); }, _s: (v) => { aSearch = v; renderAdmin(); }, _d: openDetail,
     _t: (t) => { detail.tab = t; renderDetail(); }, _r: renewDays, _rd: renewDate, _bk: backup, _view: viewAccount,
     _dis: (v) => updAcc({ disabled: v }, v ? '⛔ تم إيقاف الحساب' : '✅ تمت إعادة التفعيل'),
@@ -800,7 +802,25 @@
     }
   };
 
+  // صفحة مفتوحة من قبل التحديث: نسأل عن الجديد، ونعرض زر التحديث بدل ما تفضل على القديمة
+  async function update() { await flush(); if (support()) { await prefQ; if (!leaveOk()) return; } location.reload(); }
+  function watchUpdates() {
+    const sw = navigator.serviceWorker; if (!sw) return;
+    let had = !!sw.controller, last = Date.now();
+    sw.addEventListener('controllerchange', () => {
+      if (!had) { had = true; return; } // أول زيارة
+      if ($('cl-upd')) return;
+      const d = document.createElement('div'); d.id = 'cl-upd'; d.setAttribute('translate', 'no');
+      d.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:100000;background:#0b3d2e;color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14px;max-width:94vw';
+      d.innerHTML = '<span>✨ ' + I18N.T('في نسخة جديدة من ميزان', 'A new version of Mizan is ready') + '</span><button class="cl-btn cl-sm" onclick="Cloud._update()">' + I18N.T('حدّث', 'Update') + '</button><button class="cl-btn cl-sm cl-sec" onclick="this.parentNode.remove()">' + I18N.T('بعدين', 'Later') + '</button>';
+      document.body.appendChild(d);
+    });
+    const ask = () => { if (document.visibilityState !== 'visible' || Date.now() - last < 5 * 60 * 1000) return; last = Date.now(); sw.getRegistration().then((r) => r && r.update()).catch(() => {}); };
+    setInterval(ask, 60 * 1000); document.addEventListener('visibilitychange', ask);
+  }
+
   async function start() {
+    watchUpdates();
     if (!C.SUPABASE_URL || /YOUR-/.test(C.SUPABASE_URL + C.SUPABASE_ANON_KEY)) {
       screen('<div class="cl-logo">⚙️</div><h2>البرنامج يحتاج إعداد</h2><p class="cl-p">افتح ملف <b>config.js</b> وضع رابط Supabase والمفتاح (anon key). التفاصيل في ملف README.</p>');
       return;
