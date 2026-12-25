@@ -69,7 +69,7 @@
 
   /* ---------- 1) شاشة الترحيب ---------- */
   // المجموعة: [المفتاح، الأيقونة، الاسم]
-  const can = (pg) => !inApp() || X.viewing() || !window.Team || !Team.blocked(pg); // الموظف يشوف صفحاته فقط
+  const can = (pg) => !inApp() || (!Menus.hidden(pg) && (X.viewing() || !window.Team || !Team.blocked(pg))); // الموظف يشوف صفحاته فقط، وما أخفاه المستخدم لا يظهر
   const groups = () => [['sell', '🧾', T('البيع والمستندات', 'Sales & documents')], ['cash', '💰', T('فلوسك', 'Your money')], ['acc', '📒', T('المحاسبة', 'Accounting')], ['buy', '🚚', T('الموردين والبنوك', 'Suppliers & banks')], ['stock', '📦', T('المخزون والضريبة', 'Stock & tax')], ['more', '✨', T('أدوات تسهّل شغلك', 'Tools that help')]];
   // الميزة: [المفتاح، المجموعة، الصفحة، الأيقونة، الاسم، السطر المختصر، التفاصيل]
   const features = () => [
@@ -97,6 +97,7 @@
     ['companies', 'more', 'companies', '🏢', T('أكثر من شركة', 'More than one company'), T('كل شركة بحساباتها ومخزونها', 'Each with its own accounts and stock'), [T('شعار وتصميم وترقيم لكل شركة', 'A logo, design and numbering for each'), T('عدد الشركات حسب اشتراكك', 'The number of companies depends on your plan')]],
     ['team', 'more', 'team', '👥', T('الموظفون والصلاحيات', 'Staff and roles'), T('كل موظف يشوف المسموح ليه بس', 'Each person sees only what you allow'), [T('مدير ومحاسب ومبيعات، ولكل واحد شركاته', 'Manager, accountant and sales, each with their own companies'), T('تشتغلوا في نفس الوقت، وما في زول بيمسح شغل التاني', 'Work at the same time without overwriting each other'), T('سجل بمنو أضاف أو عدّل أو حذف', 'A log of who added, changed or deleted what')]],
     ['prefs', 'more', 'prefs', '🌍', T('أي دولة، عربي وإنجليزي', 'Any country, Arabic and English'), T('عملتك وضريبتك مضبوطة', 'Your currency and tax are set'), [T('كل دول العالم وعملاتها', 'Every country and its currency'), T('البرنامج كله بالعربي أو الإنجليزي', 'The whole program in Arabic or English'), T('يشتغل على الجوال والكمبيوتر بنفس البيانات', 'Phone and computer, with the same data')]],
+    ['menus', 'more', 'prefs', '🧩', T('قوائم على قدر شغلك', 'Only the menus you need'), T('أخفِ القوائم الما محتاج ليها', 'Hide the ones you do not use'), [T('من صفحة "الضبط": علّم على البتحتاجه بس', 'From "Settings": tick only what you need'), T('بياناتك بتفضل محفوظة، والقائمة بترجع بضغطة', 'Your data stays saved, and a menu comes back with one tap')]],
     ['backup', 'more', 'backup', '☁️', T('حفظ سحابي ونسخ احتياطي', 'Cloud saving and backup'), T('بياناتك معاك في أي جهاز', 'Your data on any device'), [T('كل تعديل بيتحفظ في السحابة', 'Every change is saved to the cloud'), T('نسخة يومية تلقائية، وتنزيل نسخة في أي وقت', 'An automatic daily copy, and a download any time')]]
   ];
   // نوع النشاط: [المفتاح، الأيقونة، الاسم، لماذا، الميزات الأنسب]
@@ -224,5 +225,5 @@
   });
   addEventListener('resize', () => live && place());
   I18N.onChange(() => { if (live) setTimeout(draw, 0); else if (document.getElementById('gw')) setTimeout(drawHub, 0); });
-  window.Guide = { init: (ctx) => { X = ctx; }, open: show, tour, tryIt, set, amt: (v) => { W.amt = v; document.getElementById('gw-s').innerHTML = sample(); }, close: () => close(), go, auto, get on() { return live || hub; } };
+  window.Guide = { init: (ctx) => { X = ctx; }, kind: (t) => { W.ty = t; W.tab = 'me'; }, open: show, tour, tryIt, set, amt: (v) => { W.amt = v; document.getElementById('gw-s').innerHTML = sample(); }, close: () => close(), go, auto, get on() { return live || hub; } };
 })();

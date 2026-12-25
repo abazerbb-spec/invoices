@@ -14,8 +14,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=51"></script>
-<script src="i18n.js?v=51"></script>
+<script src="config.js?v=52"></script>
+<script src="i18n.js?v=52"></script>
 <style>#cl-screen{position:fixed;inset:0;z-index:10000;background:linear-gradient(135deg,#0a5540 0%,#1D9E75 100%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .cl-card{background:#fff;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:28px 24px;width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:10px}
 .cl-card h2{font-size:19px;color:#0F6E56;margin-bottom:4px}
@@ -1256,11 +1256,11 @@ function renderDashboard(){
   const cnts=documents.filter(d=>d.type==='contract');
   const total=invs.reduce((s,d)=>s+d.grand,0)+rcts.reduce((s,d)=>s+d.grand,0);
   document.getElementById('stats-grid').innerHTML=`
-    <div class="stat"><div class="stat-ico">🧾</div><div class="stat-num">${invs.length}</div><div class="stat-lbl">الفواتير</div></div>
-    <div class="stat"><div class="stat-ico">📄</div><div class="stat-num">${quos.length}</div><div class="stat-lbl">عروض الأسعار</div></div>
-    <div class="stat"><div class="stat-ico">💵</div><div class="stat-num">${rcts.length}</div><div class="stat-lbl">الإيصالات</div></div>
-    <div class="stat"><div class="stat-ico">📦</div><div class="stat-num">${dlvs.length}</div><div class="stat-lbl">مذكرات التسليم</div></div>
-    <div class="stat"><div class="stat-ico">📝</div><div class="stat-num">${cnts.length}</div><div class="stat-lbl">العقود</div></div>
+    <div class="stat" data-m="invoices"><div class="stat-ico">🧾</div><div class="stat-num">${invs.length}</div><div class="stat-lbl">الفواتير</div></div>
+    <div class="stat" data-m="quotations"><div class="stat-ico">📄</div><div class="stat-num">${quos.length}</div><div class="stat-lbl">عروض الأسعار</div></div>
+    <div class="stat" data-m="receipts"><div class="stat-ico">💵</div><div class="stat-num">${rcts.length}</div><div class="stat-lbl">الإيصالات</div></div>
+    <div class="stat" data-m="deliveries"><div class="stat-ico">📦</div><div class="stat-num">${dlvs.length}</div><div class="stat-lbl">مذكرات التسليم</div></div>
+    <div class="stat" data-m="contracts"><div class="stat-ico">📝</div><div class="stat-num">${cnts.length}</div><div class="stat-lbl">العقود</div></div>
     <div class="stat"><div class="stat-ico">👥</div><div class="stat-num">${customers.length}</div><div class="stat-lbl">العملاء</div></div>
     <div class="stat"><div class="stat-ico">🏢</div><div class="stat-num">${companies.length}</div><div class="stat-lbl">الشركات</div></div>
     <div class="stat"><div class="stat-ico">💰</div><div class="stat-num" style="font-size:16px">${fmtNum(total)}</div><div class="stat-lbl">إجمالي ${CUR}</div></div>`;
@@ -2440,7 +2440,7 @@ const _rd3=renderDashboard;renderDashboard=function(){_rd3();const h=document.ge
  const L=documents.filter(d=>d.type==='contract'&&d.cntEnd&&!d.draft).map(d=>({d,left:Math.ceil((new Date(d.cntEnd)-now)/864e5)})).filter(x=>x.left<=30).sort((a,b)=>a.left-b.left);
  const dr=documents.filter(d=>d.draft).length,pq=documents.filter(d=>d.type==='quotation'&&!d.draft&&(d.qstatus||'pending')==='pending').length;
  let a=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><span class="btn sm" onclick="nav('quotations')">⏳ عروض بانتظار الرد: <b>${pq}</b></span><span class="btn sm">📝 مسودات: <b>${dr}</b></span></div>`;
- if(L.length)a+=`<div style="background:#FFF4F2;border:1px solid #F5B7B1;border-radius:14px;padding:12px 14px;margin-bottom:14px"><b style="color:#B03A2E">⏰ تنبيهات العقود (${L.length})</b>${L.map(x=>{const r=x.left<=7;return`<div onclick="viewDoc(${x.d.id})" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #F5B7B1;font-size:13px"><span>${x.d.num} · ${esc(x.d.custName||'')} · ${esc(x.d.coName)}</span><b style="color:${x.left<0||r?'#E24B4A':'#BA7517'}">${x.left<0?'منتهي منذ '+(-x.left)+' يوم':x.left===0?'ينتهي اليوم':'باقي '+x.left+' يوم'}</b></div>`}).join('')}</div>`;
+ if(L.length)a+=`<div data-m="contracts" style="background:#FFF4F2;border:1px solid #F5B7B1;border-radius:14px;padding:12px 14px;margin-bottom:14px"><b style="color:#B03A2E">⏰ تنبيهات العقود (${L.length})</b>${L.map(x=>{const r=x.left<=7;return`<div onclick="viewDoc(${x.d.id})" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #F5B7B1;font-size:13px"><span>${x.d.num} · ${esc(x.d.custName||'')} · ${esc(x.d.coName)}</span><b style="color:${x.left<0||r?'#E24B4A':'#BA7517'}">${x.left<0?'منتهي منذ '+(-x.left)+' يوم':x.left===0?'ينتهي اليوم':'باقي '+x.left+' يوم'}</b></div>`}).join('')}</div>`;
  h.insertAdjacentHTML('beforeend',a)};
 
 // ===== توزيع الخصم على البنود لتطابق الضريبة والإجماليات =====
@@ -2470,7 +2470,7 @@ function arOpen(){const g={};documents.filter(d=>!d.draft).forEach(d=>{(g[d.coNa
  Object.values(g).forEach(a=>{let pay=a.filter(d=>d.type==='receipt'||d.type==='credit').reduce((x,d)=>x+(d.grand||0),0);a.filter(d=>d.type==='invoice').sort((x,y)=>(x.date||'').localeCompare(y.date||'')||x.id-y.id).forEach(d=>{const u=Math.min(pay,d.grand||0);pay-=u;const rest=r2((d.grand||0)-u);if(rest>.009)out.push({d,rest,days:Math.floor((new Date(today())-new Date(d.due||d.date))/864e5)})})});return out}
 const _rd5=renderDashboard;renderDashboard=function(){_rd5();const h=document.getElementById('hero');if(!h)return;const o=arOpen().filter(x=>x.days>0);if(!o.length)return;
  const B=[['1–30',x=>x<=30],['31–60',x=>x>30&&x<=60],['61–90',x=>x>60&&x<=90],['+90',x=>x>90]],cl=['#BA7517','#D85A30','#E24B4A','#8B1A1A'];
- h.insertAdjacentHTML('beforeend',`<div style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:14px"><b>💳 الذمم المتأخرة (${o.length} فاتورة)</b><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0">${B.map((b,i)=>{const l=o.filter(x=>b[1](x.days));return`<div style="background:${cl[i]}15;border-radius:10px;padding:8px;text-align:center"><div style="font-size:11px;color:${cl[i]}">${b[0]} يوم</div><b style="color:${cl[i]}">${fmtNum(l.reduce((a,x)=>a+x.rest,0))}</b><div style="font-size:10px;color:#888">${l.length} فاتورة</div></div>`}).join('')}</div>${o.sort((a,b)=>b.days-a.days).slice(0,6).map(x=>`<div onclick="viewDoc(${x.d.id})" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed #e2e8f0;font-size:12px"><span>${x.d.num} · ${esc(x.d.custName||'')}</span><b style="color:#E24B4A">${fmtNum(x.rest)} · متأخرة ${x.days} يوم</b></div>`).join('')}</div>`)};
+ h.insertAdjacentHTML('beforeend',`<div data-m="collect" style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:14px"><b>💳 الذمم المتأخرة (${o.length} فاتورة)</b><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0">${B.map((b,i)=>{const l=o.filter(x=>b[1](x.days));return`<div style="background:${cl[i]}15;border-radius:10px;padding:8px;text-align:center"><div style="font-size:11px;color:${cl[i]}">${b[0]} يوم</div><b style="color:${cl[i]}">${fmtNum(l.reduce((a,x)=>a+x.rest,0))}</b><div style="font-size:10px;color:#888">${l.length} فاتورة</div></div>`}).join('')}</div>${o.sort((a,b)=>b.days-a.days).slice(0,6).map(x=>`<div onclick="viewDoc(${x.d.id})" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed #e2e8f0;font-size:12px"><span>${x.d.num} · ${esc(x.d.custName||'')}</span><b style="color:#E24B4A">${fmtNum(x.rest)} · متأخرة ${x.days} يوم</b></div>`).join('')}</div>`)};
 // --- CRM في ملف العميل
 const _ocf=openCustFile;openCustFile=function(i){_ocf(i);const c=customers[i];if(!c)return;const f=custFin(c.name),cats=['','VIP','حكومي','شركات','أفراد'],k=v=>`<div class="stat"><div class="stat-num" style="font-size:15px">${fmtNum(v)}</div>`;
  document.getElementById('cf-body').insertAdjacentHTML('afterbegin',`<div class="stat-grid" style="margin-bottom:10px">${k(f.pur)}<div class="stat-lbl">إجمالي المشتريات</div></div>${k(f.paid)}<div class="stat-lbl">المسدد</div></div><div class="stat"><div class="stat-num" style="font-size:15px;color:${f.bal>.009?'var(--red)':'var(--green)'}">${fmtNum(f.bal)}</div><div class="stat-lbl">الرصيد المتبقي${f.ret?' (بعد مرتجعات '+fmtNum(f.ret)+')':''}</div></div></div>
@@ -3354,7 +3354,7 @@ const _rd39=renderDashboard;renderDashboard=function(){_rd39();const h=document.
  const _ab=((document.getElementById('cl-acc-btn')||{}).textContent||'').trim(),nm=_ab.startsWith('👤')?_ab.replace('👤','').trim():'';const lm=new Date(today());lm.setMonth(lm.getMonth()-1);const p=pfMonth(lm.getFullYear()+'-'+String(lm.getMonth()+1).padStart(2,'0'));
  const ch=p.sales?Math.round((m.sales-p.sales)/p.sales*100):null;
  const html=`<div class="mz-hero"><div class="glow"></div><div class="mz-top"><div><div class="mz-hi">${hr<12?'صباح الخير':'مساء الخير'} ${esc(nm)} 👋</div><div class="mz-h">ده ملخص فلوسك في ${MN[+ym.slice(5)-1]}</div></div><div class="mz-pill">📅 ${new Date().toLocaleDateString(I18N.T('ar-EG-u-nu-latn','en-GB'),{weekday:'long',day:'numeric',month:'long'})}</div></div>
- <div class="mz-big"><div class="mz-k" onclick="nav('reports')"><span>🧾 مبيعات الشهر</span><b>${fmtNum(m.sales)}</b><small>${m.n} فاتورة${ch!==null?` · ${ch>=0?'▲':'▼'} ${Math.abs(ch)}% عن الشهر الفات`:''}</small></div>
+ <div class="mz-big"><div class="mz-k" data-m="invoices" onclick="nav('reports')"><span>🧾 مبيعات الشهر</span><b>${fmtNum(m.sales)}</b><small>${m.n} فاتورة${ch!==null?` · ${ch>=0?'▲':'▼'} ${Math.abs(ch)}% عن الشهر الفات`:''}</small></div>
  <div class="mz-k gold" onclick="nav('collect')"><span>💰 ليك عند الزبائن</span><b>${fmtNum(owe)}</b><small>${D.length} عميل${late?` · <b style="display:inline;font-size:11px;color:#FFD27A">${late} متأخرين</b>`:''}</small></div>
  <div class="mz-k" onclick="nav('profit')"><span>💸 مصروفات الشهر</span><b>${fmtNum(m.exp)}</b><small>${m.ex.length} مصروف</small></div>
  <div class="mz-k ${m.net<0?'neg':''}" onclick="nav('profit')"><span>📈 صافي الربح</span><b>${sn(m.net)}</b><small>${CUR}${m.sales?' · هامش '+pc(Math.round(m.net/m.sales*100)):''}</small></div></div>
@@ -3375,19 +3375,20 @@ Stamp.init();
  <div class="modal-head"><h2 id="cf-title">📂 ملف العميل</h2><button class="close-btn" onclick="closeModal('cf-modal')">✕</button></div>
  <div id="cf-body"></div></div></div>
 
-<script src="mizan-auth.js?v=51"></script>
+<script src="mizan-auth.js?v=52"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
-<script src="countries.js?v=51"></script>
-<script src="guide.js?v=51"></script>
-<script src="offers.js?v=51"></script>
-<script src="ledger.js?v=51"></script>
-<script src="qr.js?v=51"></script>
-<script src="stamp.js?v=51"></script>
-<script src="claims.js?v=51"></script>
-<script src="daily.js?v=51"></script>
-<script src="sync.js?v=51"></script>
-<script src="team.js?v=51"></script>
-<script src="cloud.js?v=51"></script>
+<script src="countries.js?v=52"></script>
+<script src="guide.js?v=52"></script>
+<script src="offers.js?v=52"></script>
+<script src="ledger.js?v=52"></script>
+<script src="qr.js?v=52"></script>
+<script src="stamp.js?v=52"></script>
+<script src="claims.js?v=52"></script>
+<script src="daily.js?v=52"></script>
+<script src="sync.js?v=52"></script>
+<script src="team.js?v=52"></script>
+<script src="menus.js?v=52"></script>
+<script src="cloud.js?v=52"></script>
 <script>Cloud._start()</script>
 </body>
 </html>

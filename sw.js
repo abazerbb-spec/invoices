@@ -3,8 +3,8 @@
    GitHub Pages يسمح للمتصفح بإعادة استخدام الملف 10 دقائق، فنطلب no-cache حتى يسأل عن الجديد كل مرة ولا تختلط ملفات نسختين.
    غيّر رقم CACHE مع كل تحديث: منه تعرف الصفحات المفتوحة أن هناك نسخة جديدة.
    طلبات Supabase والخطوط الخارجية لا تُخزَّن. */
-const CACHE = 'mizan-v51';
-const CORE = ['./', './index.html', './countries.js', './offers.js', './guide.js', './ledger.js', './qr.js', './stamp.js', './claims.js', './daily.js', './sync.js', './team.js', './cloud.js', './config.js', './i18n.js', './mizan-auth.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'mizan-v52';
+const CORE = ['./', './index.html', './countries.js', './offers.js', './guide.js', './ledger.js', './qr.js', './stamp.js', './claims.js', './daily.js', './sync.js', './team.js', './menus.js', './cloud.js', './config.js', './i18n.js', './mizan-auth.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

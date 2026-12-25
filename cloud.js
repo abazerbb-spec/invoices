@@ -498,6 +498,7 @@
     fillStatic();
     if (!window.VATR) document.querySelectorAll('.sidebar-item').forEach((e) => { e.innerHTML = e.innerHTML.replace('الفواتير الضريبية', 'الفواتير').replace('Tax invoices', 'Invoices'); });
     decorate();
+    Menus.start();
     if (dirty.size) schedulePush();
     if (status.is_admin && !viewMode) adminBadge();
     if (!(viewMode && viewMode.demo)) setInterval(async () => {
@@ -505,7 +506,10 @@
       if (st && !st.active) { await flush(); status = st; showLocked(st); }
       else if (st && !viewMode) { status = st; if (!member()) Offers.strip(st); }
     }, 10 * 60 * 1000);
-    if (!viewMode && !status.is_admin && !member() && !Guide.auto()) Offers.autoPopup(status);
+    if (!viewMode && !status.is_admin && !member()) {
+      const hello = () => { if (!Guide.auto()) Offers.autoPopup(status); };
+      if (!Menus.first(hello)) hello(); // حساب جديد: يختار قوائمه أولاً
+    }
   }
 
   /* global safeSnap:writable */
