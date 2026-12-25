@@ -1,7 +1,7 @@
 /* =====================================================================
    التقارير اليومية وتقارير الأعطال (v48): صفحة واحدة لنوعين، وصور بوصف تحتها لكليهما
    التقرير اليومي مستند بنوع fault ومعه daily، فيعمل بنفس صلاحيات قاعدة البيانات لكل الأدوار، ولا يدخل في الحسابات.
-   daily: { project, by, workers, hours, pct, done, mats, issues, next }   الصور: atts، ووصفها: capts بنفس الترتيب
+   daily: { project, by, workers, hours, pct, done, mats, issues, next, off }   off: خانات أخفاها المستخدم، قيمتها محفوظة ولا تُطبع (انظر vis)   الصور: atts، ووصفها: capts بنفس الترتيب
    ===================================================================== */
 (function () {
   'use strict';
@@ -12,6 +12,7 @@
   const now = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const wday = (d, en) => { try { return new Date(d + 'T12:00').toLocaleDateString(en ? 'en' : 'ar', { weekday: 'long' }); } catch (e) { return ''; } };
   const PRI = { critical: ['🔴 حرجة', '🔴 Critical'], high: ['🟠 عالية', '🟠 High'], medium: ['🟡 متوسطة', '🟡 Medium'], low: ['🟢 منخفضة', '🟢 Low'] };
+  const KEYS = ['project', 'cust', 'done', 'workers', 'hours', 'pct', 'mats', 'issues', 'next', 'by', 'photos', 'appr'];
   let tab = 'all', q0 = '', F = null;
 
   /* ---------- القائمة ---------- */
@@ -40,27 +41,33 @@
     const l = d || documents.find((x) => x.daily && companies.some((c) => c.nameAr === x.coName)), r = l ? l.daily : {}, keep = (k) => E(r[k] == null ? '' : r[k]), own = (k) => (d ? keep(k) : '');
     F = { id: id || null }; window.__att = d && d.atts ? [...d.atts] : []; window.__cap = d && d.capts ? [...d.capts] : [];
     let m = $('dr-modal'); if (!m) { m = document.createElement('div'); m.className = 'overlay'; m.id = 'dr-modal'; m.setAttribute('translate', 'no'); document.body.appendChild(m); }
-    const fg = (t, x) => '<div class="fg" style="margin-bottom:11px"><label>' + t + '</label>' + x + '</div>', row = (n, x) => '<div class="form-grid ' + n + '">' + x + '</div>', opt = ' <span style="font-weight:400;color:var(--text3)">' + T('(اختياري)', '(optional)') + '</span>';
-    const area = (k, t, ph, rows) => fg(t, '<textarea id="dr-' + k + '" rows="' + rows + '" placeholder="' + ph + '">' + own(k) + '</textarea>');
+    const off = r.off || [], tick = (k, t) => '<label class="dr-l"><input type="checkbox" id="dr-on-' + k + '"' + (off.includes(k) ? '' : ' checked') + ' onchange="Daily.on(\'' + k + '\')"><span>' + t + '</span><i>' + T('لا يظهر', 'Hidden') + '</i></label>';
+    // k: خانة يمكن إخفاؤها من الطباعة
+    const fg = (t, x, k) => '<div class="fg"' + (k ? ' data-k="' + k + '"' : '') + ' style="margin-bottom:11px">' + (k ? tick(k, t) : '<label>' + t + '</label>') + x + '</div>', row = (n, x) => '<div class="form-grid ' + n + '">' + x + '</div>';
+    const area = (k, t, ph, rows) => fg(t, '<textarea id="dr-' + k + '" rows="' + rows + '" placeholder="' + ph + '">' + own(k) + '</textarea>', k);
     const ci = l ? companies.findIndex((c) => c.nameAr === l.coName) : 0;
     m.innerHTML = '<div class="modal"><div class="modal-head"><h2>📋 ' + (d ? T('تعديل التقرير ', 'Edit report ') + E(d.num) : T('تقرير يومي جديد', 'New daily report')) + '</h2><button class="close-btn" onclick="closeModal(\'dr-modal\')">✕</button></div>' +
+      '<div style="background:var(--green-light);border-radius:10px;padding:9px 13px;margin-bottom:12px;font-size:13px;line-height:1.8">' + T('<b>الخانة المعلّمة ✔ بتظهر في الطباعة.</b> شيل العلامة من أي خانة ما عايزها، واختيارك بيتحفظ للتقرير الجاي.', '<b>Ticked ✔ fields are printed.</b> Untick any field you do not want. Your choice is kept for the next report.') + '</div>' +
       row('two', fg('🏢 ' + T('الشركة', 'Company'), '<select id="dr-co">' + companies.map((c, i) => '<option value="' + i + '"' + (i === ci ? ' selected' : '') + '>' + E(I18N.en && c.nameEn ? c.nameEn : c.nameAr) + '</option>').join('') + '</select>') + fg('📅 ' + T('التاريخ', 'Date'), '<input type="date" id="dr-date" value="' + (d ? E(d.date) : now()) + '">')) +
-      row('two', fg('🏗️ ' + T('المشروع / الموقع', 'Project / site'), '<input type="text" id="dr-project" maxlength="120" value="' + keep('project') + '">') + fg('👤 ' + T('العميل', 'Customer') + opt, '<input type="text" id="dr-cust" list="dr-cl" maxlength="120" value="' + E(l ? l.custName : '') + '"><datalist id="dr-cl">' + customers.map((c) => '<option value="' + E(c.name) + '">').join('') + '</datalist>')) +
+      row('two', fg('🏗️ ' + T('المشروع / الموقع', 'Project / site'), '<input type="text" id="dr-project" maxlength="120" value="' + keep('project') + '">', 'project') + fg('👤 ' + T('العميل', 'Customer'), '<input type="text" id="dr-cust" list="dr-cl" maxlength="120" value="' + E(l ? l.custName : '') + '"><datalist id="dr-cl">' + customers.map((c) => '<option value="' + E(c.name) + '">').join('') + '</datalist>', 'cust')) +
       area('done', '✅ ' + T('الأعمال المنجزة اليوم', 'Work done today'), T('كل عمل في سطر', 'One item per line'), 4) +
-      row('three', fg('👷 ' + T('عدد العمالة', 'Workers'), '<input type="number" inputmode="numeric" min="0" id="dr-workers" value="' + keep('workers') + '">') + fg('⏱ ' + T('ساعات العمل', 'Working hours'), '<input type="number" inputmode="decimal" min="0" max="24" step="any" id="dr-hours" value="' + keep('hours') + '">') + fg('📈 ' + T('نسبة الإنجاز الكلية %', 'Overall progress %'), '<input type="number" inputmode="decimal" min="0" max="100" step="any" id="dr-pct" value="' + keep('pct') + '">')) +
-      row('two', area('mats', '🧱 ' + T('المواد والمعدات المستخدمة', 'Materials and equipment') + opt, '', 2) + area('issues', '⚠️ ' + T('المعوقات والملاحظات', 'Issues and notes') + opt, '', 2)) +
-      row('two', area('next', '🗓 ' + T('خطة الغد', 'Plan for tomorrow') + opt, '', 2) + fg('✍️ ' + T('معد التقرير', 'Prepared by'), '<input type="text" id="dr-by" maxlength="80" value="' + keep('by') + '">')) +
-      '<div class="card-title" style="margin:6px 0 8px">📷 ' + T('صور التقرير', 'Report photos') + '</div><div class="att-list" id="dr-photos"></div>' +
+      row('three', fg('👷 ' + T('عدد العمالة', 'Workers'), '<input type="number" inputmode="numeric" min="0" id="dr-workers" value="' + keep('workers') + '">', 'workers') + fg('⏱ ' + T('ساعات العمل', 'Working hours'), '<input type="number" inputmode="decimal" min="0" max="24" step="any" id="dr-hours" value="' + keep('hours') + '">', 'hours') + fg('📈 ' + T('نسبة الإنجاز الكلية %', 'Overall progress %'), '<input type="number" inputmode="decimal" min="0" max="100" step="any" id="dr-pct" value="' + keep('pct') + '">', 'pct')) +
+      row('two', area('mats', '🧱 ' + T('المواد والمعدات المستخدمة', 'Materials and equipment'), '', 2) + area('issues', '⚠️ ' + T('المعوقات والملاحظات', 'Issues and notes'), '', 2)) +
+      row('two', area('next', '🗓 ' + T('خطة الغد', 'Plan for tomorrow'), '', 2) + fg('✍️ ' + T('معد التقرير', 'Prepared by'), '<input type="text" id="dr-by" maxlength="80" value="' + keep('by') + '">', 'by')) +
+      '<div class="fg" data-k="photos" style="margin:4px 0 14px">' + tick('photos', '📷 ' + T('صور التقرير', 'Report photos')) + '<div class="att-list" id="dr-photos"></div></div><div class="fg" data-k="appr">' + tick('appr', '🖊️ ' + T('مكان توقيع العميل / الاستشاري', 'Customer / consultant signature space')) + '</div>' +
       '<div class="btn-row" style="margin-top:18px"><button class="btn primary" onclick="Daily.save()">💾 ' + T('حفظ وعرض', 'Save and view') + '</button><button class="btn" onclick="closeModal(\'dr-modal\')">' + T('إلغاء', 'Cancel') + '</button></div></div>';
-    attRender(); closeModal('view-modal'); openModal('dr-modal');
+    attRender(); KEYS.forEach(on); closeModal('view-modal'); openModal('dr-modal');
   }
+  // الخانة المطفأة تبهت وتُقفل، وقيمتها تبقى لو رجّعها
+  function on(k) { const c = $('dr-on-' + k), w = c.closest('.fg'); w.classList.toggle('dr-off', !c.checked); w.querySelectorAll('input:not([id^="dr-on-"]),textarea').forEach((x) => { if (k !== 'photos') x.disabled = !c.checked; }); }
+  const isOn = (k) => $('dr-on-' + k).checked;
   function save() {
     if (attBusy) { alert(T('الصور لسه بتتجهز، ثواني وجرّب تاني', 'Photos are still being prepared. Try again in a moment.')); return; }
     const o = F.id ? by(F.id) : null, v = (k) => $('dr-' + k).value.trim(), co = companies[+$('dr-co').value], atts = [...window.__att]; if (!co) return;
     if (!v('date')) { alert(T('اختر تاريخ التقرير.', 'Choose the report date.')); return; }
-    if (!v('done') && !atts.length) { alert(T('اكتب الأعمال المنجزة أو أضف صورة.', 'Write the work done or add a photo.')); return; }
-    if (+v('pct') < 0 || +v('pct') > 100) { alert(T('نسبة الإنجاز بين 0 و100.', 'Progress must be between 0 and 100.')); return; }
-    const c = customers.find((x) => (x.name || '').trim() === v('cust')) || {}, daily = {}; ['project', 'by', 'workers', 'hours', 'pct', 'done', 'mats', 'issues', 'next'].forEach((k) => { daily[k] = v(k); });
+    if (!(atts.length && isOn('photos')) && !['done', 'mats', 'issues', 'next', 'workers', 'hours', 'pct'].some((k) => isOn(k) && v(k))) { alert(T('التقرير فاضي. اكتب في خانة معلّمة واحدة على الأقل أو أضف صورة.', 'The report is empty. Fill in at least one ticked field or add a photo.')); return; }
+    if (isOn('pct') && (+v('pct') < 0 || +v('pct') > 100)) { alert(T('نسبة الإنجاز بين 0 و100.', 'Progress must be between 0 and 100.')); return; }
+    const c = customers.find((x) => (x.name || '').trim() === v('cust')) || {}, daily = {}; ['project', 'by', 'workers', 'hours', 'pct', 'done', 'mats', 'issues', 'next'].forEach((k) => { daily[k] = v(k); }); daily.off = KEYS.filter((k) => !isOn(k));
     const d = { id: o ? o.id : Sync.id(), type: 'fault', daily, num: o && o.coName === co.nameAr ? o.num : autoNum('daily', co.nameAr), palette: co.palette || 1, template: co.template || 1, date: v('date'), due: v('date'),
       custName: v('cust'), custVat: c.vat || '', custAddr: c.addr || '', custPhone: c.phone || '', custCr: c.cr || '', notes: '', items: [], sub: 0, disc: 0, taxBase: 0, vat: 0, grand: 0,
       coName: co.nameAr, coNameEn: co.nameEn || '', coVat: co.vat || '', coCr: co.cr || '', coAddr: co.addr || '', coPhone: co.phone || '', coEmail: co.email || '', coLogoData: co.logoData || '', coSigData: co.sigData || '' };
@@ -71,7 +78,13 @@
 
   /* ---------- الطباعة ---------- */
   function look(d) { const cu = custom[d.coName] || {}, p = TPL_PALETTES.find((x) => x.id === (d.palette || 1)) || TPL_PALETTES[0]; return { h: cu.hide || {}, C1: cu.c1 || p.c1, C2: cu.c1 ? cu.c2 || cu.c1 : p.c2 }; }
+  // نسخة للطباعة بدون الخانات المخفية، فلا تظهر في التقرير ولا في الباركود
+  function vis(d) {
+    const off = (d.daily && d.daily.off) || []; if (!off.length) return d;
+    const n = { ...d, daily: { ...d.daily } }; off.forEach((k) => { if (k === 'cust') n.custName = ''; else if (k === 'photos') n.atts = []; else if (k !== 'appr') n.daily[k] = ''; }); return n;
+  }
   function html(d, L) {
+    d = vis(d);
     const en = L === 'en', t = (a, e) => (en ? e : a), r = d.daily, { h, C1, C2 } = look(d), nm = t(d.coName, d.coNameEn || d.coName), pct = r.pct === '' || r.pct == null ? null : Math.max(0, Math.min(100, +r.pct || 0));
     const meta = (a, v) => '<div><span style="color:#6b7280">' + a + ':</span> <b><bdi>' + E(v) + '</bdi></b></div>';
     const info = [[t('المشروع / الموقع', 'Project / site'), r.project], [t('العميل', 'Customer'), d.custName], [t('معد التقرير', 'Prepared by'), r.by]].filter((x) => x[1]);
@@ -88,11 +101,12 @@
       (tiles ? '<div style="display:flex;gap:12px;margin-top:14px">' + tiles + '</div>' : '') +
       sec(t('الأعمال المنجزة اليوم', 'Work done today'), r.done, 1) + sec(t('المواد والمعدات المستخدمة', 'Materials and equipment used'), r.mats) + sec(t('المعوقات والملاحظات', 'Issues and notes'), r.issues) + sec(t('خطة الغد', 'Plan for tomorrow'), r.next) +
       (n ? '<div style="margin-top:16px;font-size:13px;color:#6b7280">' + t('مرفق مع التقرير صور الموقع، وعددها ', 'Site photos attached to this report: ') + n + '</div>' : '') +
-      '<div style="margin-top:auto;padding-top:30px"><div style="display:flex;gap:36px;align-items:center">' + sign(t('معد التقرير', 'Prepared by'), r.by, d.coSigData) + Stamp.small(d, en) + sign(t('اعتماد العميل / الاستشاري', 'Customer / consultant approval'), '') + '</div>' +
+      '<div style="margin-top:auto;padding-top:30px"><div style="display:flex;gap:36px;align-items:center">' + sign(t('معد التقرير', 'Prepared by'), r.by, d.coSigData) + Stamp.small(d, en) + ((r.off || []).includes('appr') ? '' : sign(t('اعتماد العميل / الاستشاري', 'Customer / consultant approval'), '')) + '</div>' +
       (foot ? '<div style="margin-top:20px;border-top:1px solid #d9dee5;padding-top:8px;text-align:center;font-size:11.5px;line-height:1.8;color:#6b7280">' + foot + '</div>' : '') + '</div></div></div>';
   }
   // صفحات الصور بعد التقرير: 6 صور في الصفحة، والصورة تظهر كاملة بدون قص
   function pages(d, L) {
+    d = vis(d);
     const P = (d.atts || []).map((a, i) => ({ a, c: (d.capts || [])[i] || '', n: i + 1 })).filter((x) => attOk(x.a)); if (!P.length) return [];
     const en = L === 'en', t = (a, e) => (en ? e : a), { C1, C2 } = look(d), nm = t(d.coName, d.coNameEn || d.coName), c = DOC_TYPES[docKind(d)], k = Math.ceil(P.length / 6), sub = d.daily ? d.daily.project : d.fltDevice, out = [];
     for (let i = 0; i < k; i++) {
@@ -105,10 +119,11 @@
   }
 
   function init() {
+    const css = document.createElement('style'); css.textContent = '.fg .dr-l{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:26px}.fg .dr-l input{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:#0F6E56;cursor:pointer}.dr-l i{display:none;font-style:normal;font-size:11px;font-weight:700;color:#BA7517;background:#FFF4DD;border-radius:10px;padding:1px 8px;margin-inline-start:auto}.dr-off .dr-l i{display:inline}.dr-off .dr-l span{text-decoration:line-through;opacity:.6}.dr-off>input,.dr-off>textarea,.dr-off>.att-list{opacity:.4}'; document.head.appendChild(css);
     page(); I18N.onChange(() => { page(); render(); });
     const b0 = buildDocHTML; buildDocHTML = function (d, t, L, q) { return d && d.daily ? html(d, L) : b0(d, t, L, q); };
     const e0 = editDoc; editDoc = function () { const d = by(viewDocId); return d && d.daily ? form(d.id) : e0(); };
     const o0 = openNew; openNew = function (t) { return t === 'daily' ? form() : o0(t); };
   }
-  window.Daily = { init, form, save, render, pages, edit: (id) => { viewDocId = id; editDoc(); }, tab: (t) => { tab = t; render(); }, find: (v) => { q0 = v.trim(); render(); } };
+  window.Daily = { init, form, on, save, render, pages, edit: (id) => { viewDocId = id; editDoc(); }, tab: (t) => { tab = t; render(); }, find: (v) => { q0 = v.trim(); render(); } };
 })();
